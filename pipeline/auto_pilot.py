@@ -82,14 +82,16 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
     ydl_opts = {
         "quiet": True,
         "extract_flat": True,
-        "search_sort": "upload_date",
         "skip_download": True,
     }
     
     found_videos = []
     try:
+        import urllib.parse
+        search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(query)}&sp=CAI%253D"
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            result = ydl.extract_info(f"ytsearch{max_results * 10}:{query}", download=False)
+            # Use YouTube's 'Sort by: Upload date' (sp=CAI%3D) to fetch the LATEST uploaded videos first
+            result = ydl.extract_info(search_url, download=False)
             entries = result.get("entries", []) if result else []
             
             for entry in entries:
@@ -101,6 +103,7 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
                 duration = entry.get("duration")
                 view_count = int(entry.get("view_count") or 0)
                 title = entry.get("title") or "Viral Video"
+                upload_date = entry.get("upload_date") or ""
                 
                 # If flat extract didn't get duration, fetch with flat detail
                 if not duration:
@@ -109,16 +112,19 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
                         duration = detail.get("duration")
                         view_count = int(detail.get("view_count") or view_count)
                         title = detail.get("title") or title
+                        upload_date = detail.get("upload_date") or upload_date
                     except Exception:
                         continue
                 
                 if duration and min_duration <= duration <= max_duration:
-                    print(f" -> Found match: [{duration//60}m {duration%60}s | {view_count:,} views] {title[:55]}...")
+                    date_label = f" | {upload_date}" if upload_date else ""
+                    print(f" -> Found latest match: [{duration//60}m {duration%60}s | {view_count:,} views{date_label}] {title[:55]}...")
                     found_videos.append({
                         "id": vid,
                         "title": title,
                         "duration": duration,
                         "view_count": view_count,
+                        "upload_date": upload_date,
                         "url": f"https://www.youtube.com/watch?v={vid}",
                     })
                     if len(found_videos) >= max_results * 2:
@@ -140,8 +146,8 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
         return search_youtube_videos(fallback_q, max_results=max_results,
                                       min_duration=min_duration, max_duration=max_duration, _depth=2)
                     
-    # Sort candidates by view count in descending order to guarantee highest viral potential
-    found_videos.sort(key=lambda x: x.get("view_count", 0), reverse=True)
+    # Keep the latest videos first (ytsearchdate order), using upload_date and view_count as tiebreakers
+    found_videos.sort(key=lambda x: (x.get("upload_date", ""), x.get("view_count", 0)), reverse=True)
     return found_videos[:max_results]
 
 
