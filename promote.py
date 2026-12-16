@@ -20,6 +20,7 @@ from pipeline.channel_scanner import get_channel_shorts_for_promotion
 from pipeline.devto_promoter import run_devto_daily_promotion
 from pipeline.pinterest_promoter import run_pinterest_daily_promotion
 from pipeline.telegram_promoter import run_telegram_round
+from pipeline.site_exporter import export_site_data
 
 
 async def main():
@@ -51,6 +52,10 @@ async def main():
             print("\n[1/4] Scanning YouTube Channel (Most Viewed + Latest Shorts)...")
             shorts_cache = get_channel_shorts_for_promotion(max_videos=250)
             last_yt_scan = time.time()
+            try:
+                export_site_data(limit=48)
+            except Exception as e:
+                print(f" -> [Site Exporter Note]: {e}")
             if shorts_cache:
                 print(f" -> Loaded {len(shorts_cache)} Shorts! Top #5 Performers:")
                 for i, s in enumerate(shorts_cache[:5], 1):
