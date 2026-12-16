@@ -5,8 +5,10 @@ __pycache__/
 venv/
 output/
 *.mp4
+*.srt
 .DS_Store
 
+config/
+*.session*
 client_secret.json
 token.json
-

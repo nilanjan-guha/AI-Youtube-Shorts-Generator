@@ -1,10 +1,31 @@
+/* Scroll Progress Bar */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: var(--gradient-brand);
+  z-index: 200;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+  transition: width 0.08s linear;
+}
+
+/* 3D Starfield Canvas */
+#scene3d {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+
 /* Ambient Floating Background Orbs */
 @keyframes floatSlow {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(30px, -28px, 0) scale(1.06);
+    transform: translate3d(34px, -30px, 0) scale(1.08);
   }
 }
 
@@ -13,18 +34,27 @@
     transform: translate3d(0, 0, 0) scale(1);
   }
   50% {
-    transform: translate3d(-26px, 24px, 0) scale(1.08);
+    transform: translate3d(-28px, 26px, 0) scale(1.1);
+  }
+}
+
+@keyframes floatBadge {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
   }
 }
 
 @keyframes pulseGlow {
   0%, 100% {
-    opacity: 0.75;
-    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.55);
+    opacity: 0.78;
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.6);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 0 10px rgba(34, 211, 238, 0);
+    box-shadow: 0 0 0 12px rgba(34, 211, 238, 0);
   }
 }
 
@@ -37,19 +67,10 @@
   }
 }
 
-@keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Scroll Reveal Motion */
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(28px) scale(0.985);
   transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
               transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
@@ -57,7 +78,7 @@
 
 .reveal.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .reveal-delay-1 { transition-delay: 0.08s; }
@@ -65,18 +86,42 @@
 .reveal-delay-3 { transition-delay: 0.24s; }
 .reveal-delay-4 { transition-delay: 0.32s; }
 
-/* Card Hover Motion */
+/* Playful 3D Interactive Motion Card + Dynamic Mouse Spotlight */
 .motion-card {
   position: relative;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.35s ease,
-              box-shadow 0.35s ease;
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+.motion-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(34, 211, 238, 0.14),
+    transparent 60%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.motion-card:hover::before {
+  opacity: 1;
 }
 
 .motion-card:hover {
-  transform: translateY(-6px);
   border-color: var(--border-glow);
-  box-shadow: 0 24px 55px rgba(15, 23, 42, 0.75), 0 0 28px rgba(34, 211, 238, 0.14);
+  box-shadow: 0 26px 60px rgba(8, 12, 26, 0.85), 0 0 34px rgba(34, 211, 238, 0.2);
+}
+
+.float-playful {
+  animation: floatBadge 4s ease-in-out infinite;
 }
 
 /* Shimmering Primary CTA Button */
@@ -92,8 +137,8 @@
   left: 0;
   width: 45%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
-  animation: shimmerSweep 3.4s infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: shimmerSweep 3.2s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -103,7 +148,8 @@
     transition: none;
   }
   .btn-shimmer::after,
-  .orb {
+  .orb,
+  .float-playful {
     animation: none !important;
   }
 }

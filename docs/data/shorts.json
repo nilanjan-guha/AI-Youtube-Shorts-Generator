@@ -3,11 +3,33 @@
     "channel_name": "ByteWave AI",
     "channel_handle": "@ByteWaveDaily",
     "channel_url": "https://www.youtube.com/@ByteWaveDaily",
+    "website_url": "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/",
     "subscribers": 94,
     "total_views": 3568,
     "video_count": 1457,
-    "updated_at": "2026-12-16 21:57 IST"
+    "updated_at": "2026-12-16 22:05 IST"
   },
+  "category_counts": {
+    "AI & Future Tech": 45,
+    "Geopolitics & Defense": 11,
+    "Web3 & Security": 3,
+    "Space & Quantum": 1
+  },
+  "trending_topics": [
+    "Why India's Economy Is Stunniung The World",
+    "Secret Behind India's Massive Gold Reserves",
+    "Why BRICS Is Destroying The US Dollar",
+    "How China's Economy Is Actually Collapsing",
+    "Why Silicon Valley Is Replacing US Engineers With Indians",
+    "The Dark Reality of Quantum Computers",
+    "Can Artificial Intelligence Simulate Human Consciousness?",
+    "Why Saudi Arabia Just Dumped The US Petrodollar",
+    "How India Became The Fastest Growing Superpower",
+    "Why Elon Musk Is Terrified of Quantum Computing",
+    "The Truth Behind India's Record Forex Reserves",
+    "Why Western Media Is Hiding This Truth About India"
+  ],
+  "winning_patterns": "The titles leverage high-stakes geopolitical curiosity, provocative questions, and the shock-value emoji combined with universal algorithm triggers like #Shorts and #Viral. They exploit FOMO (fear of missing out), national pride/rivalry, and counter-narrative hooks that challenge conventional knowledge, driving immediate click-through and high viewer retention.",
   "shorts": [
     {
       "id": "HFzGc6pBMO4",
@@ -88,6 +110,19 @@
       "category": "Geopolitics & Defense"
     },
     {
+      "id": "0OVpCKjRLKE",
+      "title": "Why India's Foreign Policy Is NOT Just National Interest? 😱",
+      "url": "https://youtube.com/shorts/0OVpCKjRLKE",
+      "embed_url": "https://www.youtube.com/embed/0OVpCKjRLKE",
+      "thumb_url": "https://i.ytimg.com/vi/0OVpCKjRLKE/hqdefault.jpg",
+      "views": 9,
+      "likes": 1,
+      "comments": 0,
+      "published_at": "2026-11-28T12:06:05Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense"
+    },
+    {
       "id": "PghpR6FM-BA",
       "title": "Non-Alignment vs Strategic Autonomy: What Changed? 😱",
       "url": "https://youtube.com/shorts/PghpR6FM-BA",
@@ -136,6 +171,19 @@
       "likes": 0,
       "comments": 1,
       "published_at": "2026-11-29T08:53:16Z",
+      "is_latest": false,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "uRvWsXhAcJc",
+      "title": "Why Did Astrophysicists Number Stars in Reverse?! 🤯 😱",
+      "url": "https://youtube.com/shorts/uRvWsXhAcJc",
+      "embed_url": "https://www.youtube.com/embed/uRvWsXhAcJc",
+      "thumb_url": "https://i.ytimg.com/vi/uRvWsXhAcJc/hqdefault.jpg",
+      "views": 8,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-28T11:16:35Z",
       "is_latest": false,
       "category": "AI & Future Tech"
     },
@@ -190,6 +238,45 @@
       "published_at": "2026-11-28T12:26:39Z",
       "is_latest": false,
       "category": "Geopolitics & Defense"
+    },
+    {
+      "id": "OJHh5RFVo4w",
+      "title": "How Indira Gandhi Changed History in 1971! 🇮🇳 😱",
+      "url": "https://youtube.com/shorts/OJHh5RFVo4w",
+      "embed_url": "https://www.youtube.com/embed/OJHh5RFVo4w",
+      "thumb_url": "https://i.ytimg.com/vi/OJHh5RFVo4w/hqdefault.jpg",
+      "views": 7,
+      "likes": 1,
+      "comments": 0,
+      "published_at": "2026-11-28T12:06:38Z",
+      "is_latest": false,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "CCZK3V989gU",
+      "title": "This Underwater Transformer Changes Shape?! 😱",
+      "url": "https://youtube.com/shorts/CCZK3V989gU",
+      "embed_url": "https://www.youtube.com/embed/CCZK3V989gU",
+      "thumb_url": "https://i.ytimg.com/vi/CCZK3V989gU/hqdefault.jpg",
+      "views": 7,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-28T11:05:43Z",
+      "is_latest": false,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "_TpeMUqD-R8",
+      "title": "Is The Big Bang Theory Safe? The Truth Finally Revealed 😱",
+      "url": "https://youtube.com/shorts/_TpeMUqD-R8",
+      "embed_url": "https://www.youtube.com/embed/_TpeMUqD-R8",
+      "thumb_url": "https://i.ytimg.com/vi/_TpeMUqD-R8/hqdefault.jpg",
+      "views": 7,
+      "likes": 0,
+      "comments": 0,
+      "published_at": "2026-11-28T11:42:46Z",
+      "is_latest": false,
+      "category": "AI & Future Tech"
     },
     {
       "id": "ltMY9KRoEog",
@@ -318,6 +405,19 @@
       "likes": 0,
       "comments": 1,
       "published_at": "2026-11-29T09:41:58Z",
+      "is_latest": false,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "jljcslODwq4",
+      "title": "Is America Really Destroying Democracy? 😱",
+      "url": "https://youtube.com/shorts/jljcslODwq4",
+      "embed_url": "https://www.youtube.com/embed/jljcslODwq4",
+      "thumb_url": "https://i.ytimg.com/vi/jljcslODwq4/hqdefault.jpg",
+      "views": 5,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-29T08:18:14Z",
       "is_latest": false,
       "category": "AI & Future Tech"
     },
@@ -630,6 +730,84 @@
       "likes": 1,
       "comments": 1,
       "published_at": "2026-12-14T03:29:25Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "zyjK5Ns2aVI",
+      "title": "Why Did Trump Just Snub Pakistan? 😱",
+      "url": "https://youtube.com/shorts/zyjK5Ns2aVI",
+      "embed_url": "https://www.youtube.com/embed/zyjK5Ns2aVI",
+      "thumb_url": "https://i.ytimg.com/vi/zyjK5Ns2aVI/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:28:59Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "x1KFo69hEpc",
+      "title": "Where Should Khalistanis Actually Seek A Homeland? 😱",
+      "url": "https://youtube.com/shorts/x1KFo69hEpc",
+      "embed_url": "https://www.youtube.com/embed/x1KFo69hEpc",
+      "thumb_url": "https://i.ytimg.com/vi/x1KFo69hEpc/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-14T03:28:46Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "kTt8tjZG_IU",
+      "title": "Why Is Trudeau Crying Right Now? 😱",
+      "url": "https://youtube.com/shorts/kTt8tjZG_IU",
+      "embed_url": "https://www.youtube.com/embed/kTt8tjZG_IU",
+      "thumb_url": "https://i.ytimg.com/vi/kTt8tjZG_IU/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-14T03:28:07Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "IBcEt84Nsgg",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/IBcEt84Nsgg",
+      "embed_url": "https://www.youtube.com/embed/IBcEt84Nsgg",
+      "thumb_url": "https://i.ytimg.com/vi/IBcEt84Nsgg/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:18:06Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "KtCZj5fkhhA",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/KtCZj5fkhhA",
+      "embed_url": "https://www.youtube.com/embed/KtCZj5fkhhA",
+      "thumb_url": "https://i.ytimg.com/vi/KtCZj5fkhhA/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:18:06Z",
+      "is_latest": true,
+      "category": "AI & Future Tech"
+    },
+    {
+      "id": "E-ZfXrQ3OLY",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/E-ZfXrQ3OLY",
+      "embed_url": "https://www.youtube.com/embed/E-ZfXrQ3OLY",
+      "thumb_url": "https://i.ytimg.com/vi/E-ZfXrQ3OLY/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:16:56Z",
       "is_latest": true,
       "category": "AI & Future Tech"
     }

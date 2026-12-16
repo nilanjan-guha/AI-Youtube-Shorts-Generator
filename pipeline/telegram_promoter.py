@@ -34,6 +34,7 @@ from pipeline.channel_scanner import get_channel_shorts_for_promotion
 GROUPS_DB_FILE = os.path.join("data", "telegram_groups.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day) per group
 CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
+WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
 _next_join_allowed_at = 0.0
 
@@ -68,21 +69,23 @@ HOOK_MESSAGES = [
     (
         "🤯 {hook_title}\n\n"
         "▶️ Watch this 60s viral Short 👉 {short_url}\n"
-        "🚀 Daily mind-bending AI, Quantum & World Geopolitics 👉 {channel_url}\n"
+        "🌐 Explore our Top Shorts Website 👉 {website_url}\n"
+        "🚀 Daily AI, Quantum & Geopolitics Shorts 👉 {channel_url}\n"
         "👍 Hit Like & Subscribe if this blew your mind!\n\n"
         "{hashtags}"
     ),
     (
         "🚨 Wait until you hear this: {hook_title} 🔥\n\n"
         "🎬 Watch here 👉 {short_url}\n"
-        "🔔 Subscribe to **ByteWave AI** for daily drops 👉 {channel_url}\n"
-        "💬 What's your take? Drop a comment!\n\n"
+        "🌐 Watch Best Viral Leaderboard 👉 {website_url}\n"
+        "🔔 Subscribe to **ByteWave AI** 👉 {channel_url}\n\n"
         "{hashtags}"
     ),
     (
         "⚡ {hook_title} 🤯\n\n"
         "👀 Full 60-second Short 👉 {short_url}\n"
-        "❤️ Support & Subscribe for daily future tech & breakthroughs 👉 {channel_url}\n\n"
+        "🌐 Official Creator Portal 👉 {website_url}\n"
+        "❤️ Support & Subscribe on YouTube 👉 {channel_url}\n\n"
         "{hashtags}"
     ),
 ]
@@ -90,23 +93,24 @@ HOOK_MESSAGES = [
 
 def _build_hashtags(title: str) -> str:
     t = title.lower()
-    tags = ["#Shorts", "#YouTubeShorts", "#ByteWaveAI", "#Viral"]
-    if any(k in t for k in ("ai", "agi", "robot", "gpt", "deepseek", "clone")):
-        tags.extend(["#AI", "#ArtificialIntelligence", "#FutureTech", "#Robotics"])
+    tags = ["#Shorts", "#YouTubeShorts", "#ByteWaveAI", "#Viral", "#Trending", "#FutureTech"]
+    if any(k in t for k in ("ai", "agi", "robot", "gpt", "deepseek", "clone", "prosthetic")):
+        tags.extend(["#AI", "#ArtificialIntelligence", "#MachineLearning", "#Robotics"])
     if any(k in t for k in ("quantum", "multiverse", "universe", "space", "webb", "black hole")):
         tags.extend(["#QuantumPhysics", "#Space", "#ScienceFacts", "#Universe"])
     if any(k in t for k in ("india", "war", "iran", "missile", "drone", "geopolitics", "chip")):
         tags.extend(["#Geopolitics", "#DefenseTech", "#WorldNews", "#TechNews"])
     if any(k in t for k in ("crypto", "ethereum", "ledger", "wallet", "blockchain")):
         tags.extend(["#Web3", "#Crypto", "#Blockchain", "#CyberSecurity"])
-    return " ".join(dict.fromkeys(tags[:8]))
+    return " ".join(dict.fromkeys(tags[:10]))
 
 
 def _build_promo_message(shorts: List[Dict]) -> str:
-    """Build an engaging hook + emoji + targeted hashtag promo using top/latest Shorts."""
+    """Build an engaging hook + emoji + targeted hashtag promo using shuffled best/latest Shorts."""
     template = random.choice(HOOK_MESSAGES)
     if shorts:
-        pick = random.choice(shorts[:10])
+        pool = shorts[:25]
+        pick = random.choice(pool)
         hook_title = (
             pick["title"]
             .replace("#Shorts", "")
@@ -122,6 +126,7 @@ def _build_promo_message(shorts: List[Dict]) -> str:
     return template.format(
         hook_title=hook_title,
         short_url=short_url,
+        website_url=WEBSITE_URL,
         channel_url=CHANNEL_URL,
         hashtags=hashtags,
     )

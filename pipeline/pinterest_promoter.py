@@ -21,6 +21,7 @@ STATE_FILE = os.path.join("data", "pinterest_state.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day)
 DEFAULT_BOARD_NAME = "ByteWave AI Viral Shorts"
 CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
+WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
 
 def _load_state() -> Dict:
@@ -111,8 +112,8 @@ def run_pinterest_daily_promotion(best_shorts: List[Dict], max_pins: int = 2) ->
     pinned_ids = set(state.get("pinned_video_ids", []))
     candidates = [s for s in best_shorts if s["id"] not in pinned_ids]
     if not candidates:
-        print("[Pinterest Promoter] All top Shorts already pinned.")
-        return 0
+        import random
+        candidates = random.sample(best_shorts[:20], min(max_pins, len(best_shorts[:20])))
 
     pinned = 0
     for short in candidates[:max_pins]:
@@ -121,8 +122,9 @@ def run_pinterest_daily_promotion(best_shorts: List[Dict], max_pins: int = 2) ->
         thumb_url = short.get("thumb_url") or f"https://i.ytimg.com/vi/{short['id']}/hqdefault.jpg"
         description = (
             f"🤯 {clean_title}\n\n"
-            f"Watch the 60s Short & Subscribe to ByteWave AI 👉 {CHANNEL_URL}\n\n"
-            f"#AI #FutureTech #QuantumPhysics #Space #Shorts #ByteWaveAI"
+            f"▶️ Watch Short & Subscribe to ByteWave AI 👉 {CHANNEL_URL}\n"
+            f"🌐 Full Viral Shorts Showcase 👉 {WEBSITE_URL}\n\n"
+            f"#AI #ArtificialIntelligence #FutureTech #QuantumPhysics #Space #Robotics #TechNews #Shorts #ByteWaveAI"
         )[:500]
 
         payload = {

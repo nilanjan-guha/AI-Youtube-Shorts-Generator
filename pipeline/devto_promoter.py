@@ -1,13 +1,11 @@
-"""Dev.to SEO Article & Community Promoter for ByteWave AI Shorts.
+"""Dev.to Continuous SEO Article & Viral Roundup Promoter for ByteWave AI Shorts.
 
 Features:
-  - Maps every Short to REAL high-traffic Dev.to community tags (filtering out
-    useless YouTube/TikTok tags like #fyp, #explorepage, #shorts)
-  - Uses Gemini AI to craft scroll-stopping viral hooks, emojis, key takeaways,
-    and an embedded YouTube player linking back to @ByteWaveDaily
-  - Publishes all channel Shorts (ranked Most Viewed / Viral first, then Latest)
-    one by one continuously without hitting duplicates (data/devto_published.json)
-  - Automatically respects Dev.to 429 rate-limit cooldowns without stopping
+  - Maps Shorts to REAL high-traffic Dev.to community tags (filtering out #fyp / #shorts noise)
+  - Uses Gemini AI to craft scroll-stopping viral hooks, emojis, key takeaways & debate questions
+  - Promotes BOTH @ByteWaveDaily YouTube link AND our official Website Hub
+  - Publishes all scanned Shorts one by one; once all are published, continues non-stop
+    by creating fresh shuffled Best-Of Viral Roundups of your highest-performing Shorts!
 """
 import os
 import json
@@ -23,15 +21,28 @@ DEVTO_API_URL = "https://dev.to/api/articles"
 PUBLISHED_LOG_FILE = os.path.join("data", "devto_published.json")
 STATE_FILE = os.path.join("data", "devto_state.json")
 CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
+WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
-# Respect rate limits across continuous cycles
 _rate_limited_until = 0.0
 
-# High-traffic Dev.to community tags (millions of active readers)
 NOISE_TAGS = {
     "fyp", "foryou", "explorepage", "explore", "shorts", "youtubeshorts",
     "viral", "viralshorts", "trending", "trendingshorts", "shortsfeed",
     "viralvideo", "breakingnews", "latestnews", "trendingnow", "news",
+}
+
+COMMUNITY_TAG_GROUPS = [
+    ["ai", "machinelearning", "technology", "future"],
+    ["science", "physics", "space", "technology"],
+    ["robotics", "ai", "innovation", "programming"],
+    ["web3", "blockchain", "cybersecurity", "technology"],
+]
+
+TOP_VIRAL_HASHTAG_POOLS = {
+    "ai": "#AI #ArtificialIntelligence #MachineLearning #FutureTech #Robotics #DeepTech #TechNews #Shorts",
+    "science": "#QuantumPhysics #Space #Science #Multiverse #Universe #ISRO #BlackHole #Shorts",
+    "web3": "#Web3 #Blockchain #CyberSecurity #CryptoTech #FinTech #Encryption #Shorts",
+    "geo": "#Geopolitics #DefenseTech #GlobalTech #Semiconductors #FutureTech #WorldNews #Shorts",
 }
 
 
@@ -90,7 +101,6 @@ def _select_devto_community_tags(title: str, description: str, raw_tags: Optiona
                     if len(selected) >= 4:
                         return selected
 
-    # Add cleaned domain tags from video if room left
     if raw_tags:
         for t in raw_tags:
             alnum = "".join(ch for ch in t.lower() if ch.isalnum())
@@ -107,8 +117,22 @@ def _select_devto_community_tags(title: str, description: str, raw_tags: Optiona
     return selected[:4]
 
 
+def _viral_hashtag_footer(title: str, community_tags: List[str]) -> str:
+    t = title.lower()
+    if any(k in t for k in ("quantum", "space", "universe", "webb", "black hole", "isro")):
+        pool = TOP_VIRAL_HASHTAG_POOLS["science"]
+    elif any(k in t for k in ("ethereum", "crypto", "ledger", "blockchain", "cyber")):
+        pool = TOP_VIRAL_HASHTAG_POOLS["web3"]
+    elif any(k in t for k in ("india", "war", "missile", "drone", "geopolitics", "chip")):
+        pool = TOP_VIRAL_HASHTAG_POOLS["geo"]
+    else:
+        pool = TOP_VIRAL_HASHTAG_POOLS["ai"]
+    dev_tags = " ".join(f"#{tag}" for tag in community_tags)
+    return f"{pool} {dev_tags} #ByteWaveAI #YouTubeShorts"
+
+
 def _generate_viral_devto_body(clean_title: str, video_id: str, description: str, hashtags_str: str) -> str:
-    """Use Gemini AI to generate a punchy, high-retention Dev.to article with viral hook & emojis."""
+    """Generate a high-retention Dev.to article with viral hook, YT link, and Creator Website link."""
     short_url = f"https://youtube.com/shorts/{video_id}"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
 
@@ -118,14 +142,14 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
             from google import genai
             client = genai.Client(api_key=api_key)
             prompt = (
-                f"Write a short, ultra-engaging Dev.to community post (120-180 words) about this tech/science video:\n"
+                f"Write a short, punchy Dev.to community post (120-180 words) for this viral tech/science Short:\n"
                 f"Title: {clean_title}\n"
                 f"Context: {description[:400]}\n\n"
-                f"Format with:\n"
-                f"1. A mind-blowing 2-sentence hook with relevant emojis (🤯, 🚀, ⚡) that creates massive curiosity.\n"
-                f"2. 3 short punchy bullet points explaining why this matters in 2026.\n"
-                f"3. A strong polarizing debate question at the end asking readers for their opinion.\n"
-                f"Output Markdown body ONLY (no title header, no placeholders)."
+                f"Include:\n"
+                f"1. A mind-blowing 2-sentence curiosity hook with emojis (🤯, 🚀, ⚡).\n"
+                f"2. 3 sharp bullet points on why this matters in 2026.\n"
+                f"3. A strong debate question asking readers for their take.\n"
+                f"Output Markdown body ONLY (no title header)."
             )
             for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
                 try:
@@ -141,21 +165,22 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
     if not ai_section:
         snippet = description.split("🔥")[0].strip()[:350] or clean_title
         ai_section = (
-            f"🤯 **{clean_title}** — most people still don't realize how fast this is changing everything!\n\n"
-            f"### ⚡ Key Highlights\n"
+            f"🤯 **{clean_title}** — most people still don't realize how fast this breakthrough is moving!\n\n"
+            f"### ⚡ Key Takeaways\n"
             f"- {snippet}\n"
-            f"- Why engineers, researchers & futurists are watching this closely right now 🚀\n\n"
-            f"💬 **What do you think — breakthrough or hype? Drop your thoughts below!** 👇"
+            f"- Why builders, researchers & futurists are closely tracking this shift 🚀\n\n"
+            f"💬 **Is this the future or overhyped? Drop your thoughts below!** 👇"
         )
 
     return (
         f"{{% youtube {video_id} %}}\n\n"
         f"{ai_section}\n\n"
-        f"▶️ **Watch the full 60s Short:** [{short_url}]({short_url})\n\n"
+        f"▶️ **Watch the Full 60s Short on YouTube:** [{short_url}]({short_url})\n\n"
         f"---\n"
-        f"### 🔔 Want Daily Viral AI, Quantum & Future Tech Breakdowns?\n"
-        f"👉 **Subscribe to ByteWave AI:** [{CHANNEL_URL}]({CHANNEL_URL})\n\n"
-        f"👍 *Hit Like on the video & let us know what topic we should cover next!*\n\n"
+        f"### 🌐 Explore Our Full AI & Future Tech Portal\n"
+        f"- 🔥 **Top Viral Shorts Leaderboard & Live Hub:** [{WEBSITE_URL}]({WEBSITE_URL})\n"
+        f"- 🔔 **Subscribe to ByteWave AI on YouTube:** [{CHANNEL_URL}]({CHANNEL_URL})\n\n"
+        f"👍 *Hit Like & Subscribe if you enjoy mind-bending 60-second tech breakdowns!*\n\n"
         f"{hashtags_str}\n"
     )
 
@@ -166,7 +191,7 @@ def publish_short_to_devto(
     description: str = "",
     tags: Optional[List[str]] = None,
 ) -> Optional[str]:
-    """Publish a Dev.to article embedding the YouTube Short and return the article URL."""
+    """Publish a single YouTube Short as a Dev.to SEO article."""
     global _rate_limited_until
     api_key = os.getenv("DEVTO_API_KEY", "").strip()
     if not api_key:
@@ -182,12 +207,11 @@ def publish_short_to_devto(
     if video_id in published:
         return None
 
-    clean_title = title.replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
-    # Strip trailing isolated emojis if needed, keep title punchy under 100 chars
-    clean_title = clean_title[:100] or "AI & Future Tech Breakdown"
+    clean_title = title.replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()[:100]
+    clean_title = clean_title or "AI & Future Tech Breakdown"
 
     community_tags = _select_devto_community_tags(clean_title, description, tags)
-    hashtags_str = " ".join(f"#{t}" for t in community_tags) + " #Shorts #YouTubeShorts #ByteWaveAI #ViralTech"
+    hashtags_str = _viral_hashtag_footer(clean_title, community_tags)
     body_md = _generate_viral_devto_body(clean_title, video_id, description, hashtags_str)
 
     payload = {
@@ -224,7 +248,6 @@ def publish_short_to_devto(
             return "RATE_LIMITED"
         else:
             print(f" -> [Dev.to SEO] Response ({resp.status_code}): {resp.text[:150]}")
-            # Mark duplicate/invalid title errors so it doesn't stall forever on same ID
             if resp.status_code == 422 and "already been taken" in resp.text.lower():
                 published.add(video_id)
                 _save_published(published)
@@ -234,8 +257,72 @@ def publish_short_to_devto(
     return None
 
 
+def _publish_shuffled_roundup_to_devto(videos: List[Dict]) -> Optional[str]:
+    """When all single Shorts are published, keep promoting via shuffled Best-Of Viral Roundups."""
+    global _rate_limited_until
+    api_key = os.getenv("DEVTO_API_KEY", "").strip()
+    if not api_key or len(videos) < 3 or time.time() < _rate_limited_until:
+        return None
+
+    pool = videos[:40]
+    picks = random.sample(pool, min(3, len(pool)))
+    lead = picks[0]
+    lead_title = lead["title"].replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
+
+    themes = [
+        "Mind-Bending AI & Future Tech Shorts Spotlight",
+        "Top Viral Science, Quantum & Tech Breakdowns",
+        "Must-Watch Future Tech & Geopolitics Clips",
+        "Trending Deep Tech & AI Innovations Roundup",
+    ]
+    stamp = time.strftime("%b %d %H:%M")
+    article_title = f"{random.choice(themes)}: {lead_title[:48]} ({stamp})"[:100]
+
+    community_tags = _select_devto_community_tags(lead_title, lead.get("description", ""), lead.get("tags", []))
+    hashtags_str = _viral_hashtag_footer(lead_title, community_tags)
+
+    bullets = "\n".join([
+        f"- 🤯 **[{p['title'].replace('#Shorts', '').strip()}]({p.get('url') or 'https://youtube.com/shorts/' + p['id']})** ({p.get('views', 0)} views)"
+        for p in picks
+    ])
+
+    body_md = (
+        f"{{% youtube {lead['id']} %}}\n\n"
+        f"🚀 Looking for the sharpest 60-second breakdowns across **AI, Quantum Physics, Space & Future Tech**? "
+        f"Here are 3 top-performing ByteWave AI Shorts making waves right now:\n\n"
+        f"### 🔥 Featured Top Shorts\n"
+        f"{bullets}\n\n"
+        f"---\n"
+        f"### 🌐 Watch Full Viral Leaderboard & Subscribe\n"
+        f"- 🎯 **Interactive Creator Showcase & Best Shorts:** [{WEBSITE_URL}]({WEBSITE_URL})\n"
+        f"- 🔔 **Subscribe to @ByteWaveDaily on YouTube:** [{CHANNEL_URL}]({CHANNEL_URL})\n\n"
+        f"💬 *Which topic should we cover next? Comment below!* 👇\n\n"
+        f"{hashtags_str}\n"
+    )
+
+    try:
+        resp = requests.post(
+            DEVTO_API_URL,
+            headers={"api-key": api_key, "Content-Type": "application/json"},
+            json={"article": {"title": article_title, "published": True, "body_markdown": body_md, "tags": community_tags}},
+            timeout=15,
+        )
+        if resp.status_code in (200, 201):
+            url = resp.json().get("url", "")
+            print(f" -> [Dev.to Roundup] Published shuffled Best-Of spotlight: {url}")
+            return url
+        elif resp.status_code == 429:
+            retry_after = int(resp.headers.get("Retry-After", 120))
+            _rate_limited_until = time.time() + max(retry_after, 90)
+            print(f" -> [Dev.to Roundup] Rate limit hit (429). Waiting cleanly.")
+    except Exception as e:
+        print(f" -> [Dev.to Roundup] Error: {e}")
+
+    return None
+
+
 def run_devto_daily_promotion(videos: List[Dict], max_posts: int = 1) -> int:
-    """Publish the next un-published best/latest Shorts one-by-one safely."""
+    """Publish un-posted Shorts one-by-one; if all published, keep looping with shuffled Best-Of Roundups."""
     api_key = os.getenv("DEVTO_API_KEY", "").strip()
     if not api_key:
         print("[Dev.to Promoter] DEVTO_API_KEY missing in .env, skipping.")
@@ -247,24 +334,27 @@ def run_devto_daily_promotion(videos: List[Dict], max_posts: int = 1) -> int:
 
     published = _load_published()
     candidates = [s for s in videos if s["id"] not in published]
-    if not candidates:
-        print("[Dev.to Promoter] All scanned Shorts have already been published to Dev.to!")
-        return 0
 
-    print(f"[Dev.to Promoter] {len(candidates)} un-published Shorts queued (Most Viral/Viewed first -> Latest). Publishing {min(max_posts, len(candidates))}...")
     posted = 0
-    for short in candidates[:max_posts]:
-        res = publish_short_to_devto(
-            video_id=short["id"],
-            title=short["title"],
-            description=short.get("description", ""),
-            tags=short.get("tags", []),
-        )
-        if res == "RATE_LIMITED":
-            break
+    if candidates:
+        print(f"[Dev.to Promoter] {len(candidates)} un-published Shorts queued (Most Viral + Latest). Publishing {min(max_posts, len(candidates))}...")
+        for short in candidates[:max_posts]:
+            res = publish_short_to_devto(
+                video_id=short["id"],
+                title=short["title"],
+                description=short.get("description", ""),
+                tags=short.get("tags", []),
+            )
+            if res == "RATE_LIMITED":
+                break
+            if res:
+                posted += 1
+                if posted < max_posts:
+                    time.sleep(10)
+    else:
+        print("[Dev.to Promoter] All scanned Shorts already published individually -> publishing shuffled Best-Of Spotlight!")
+        res = _publish_shuffled_roundup_to_devto(videos)
         if res:
             posted += 1
-            if posted < max_posts:
-                time.sleep(10)
 
     return posted

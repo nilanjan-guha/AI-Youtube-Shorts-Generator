@@ -1,4 +1,4 @@
-"""Export real YouTube channel stats and Top Shorts to docs/data/shorts.json for the GitHub Pages site."""
+"""Export real YouTube channel stats, Top Best + Latest Shorts, and trending topics to docs/data/shorts.json."""
 import os
 import json
 import time
@@ -7,6 +7,7 @@ from pipeline.youtube_uploader import get_authenticated_service
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
 
 OUTPUT_JSON = os.path.join("docs", "data", "shorts.json")
+INSIGHTS_JSON = os.path.join("data", "channel_insights.json")
 
 
 def _infer_category(title: str) -> str:
@@ -20,12 +21,13 @@ def _infer_category(title: str) -> str:
     return "AI & Future Tech"
 
 
-def export_site_data(limit: int = 48) -> Dict:
-    """Fetch live YouTube channel stats, top-performing Shorts, and latest uploads into docs/data/shorts.json."""
+def export_site_data(limit: int = 60) -> Dict:
+    """Fetch live YouTube channel stats, top Shorts, latest uploads & trending topics into docs/data/shorts.json."""
     stats_payload = {
         "channel_name": "ByteWave AI",
         "channel_handle": "@ByteWaveDaily",
         "channel_url": "https://www.youtube.com/@ByteWaveDaily",
+        "website_url": "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/",
         "subscribers": 0,
         "total_views": 0,
         "video_count": 0,
@@ -46,11 +48,10 @@ def export_site_data(limit: int = 48) -> Dict:
         except Exception as e:
             print(f"[Site Exporter] Stats fetch note: {e}")
 
-    raw_shorts: List[Dict] = get_channel_shorts_for_promotion(max_videos=250)
+    raw_shorts: List[Dict] = get_channel_shorts_for_promotion(max_videos=300)
     top_half = raw_shorts[: limit // 2]
     latest_sorted = sorted(raw_shorts, key=lambda x: x.get("published_at", ""), reverse=True)
 
-    # Combine Top Best + Latest without duplicates
     seen_ids = set()
     combined: List[Dict] = []
     for s in top_half:
@@ -64,8 +65,11 @@ def export_site_data(limit: int = 48) -> Dict:
             combined.append({**s, "is_latest": True})
 
     curated_shorts: List[Dict] = []
+    category_counts: Dict[str, int] = {}
     for s in combined:
         clean_title = s["title"].replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
+        cat = _infer_category(clean_title)
+        category_counts[cat] = category_counts.get(cat, 0) + 1
         curated_shorts.append({
             "id": s["id"],
             "title": clean_title,
@@ -77,18 +81,33 @@ def export_site_data(limit: int = 48) -> Dict:
             "comments": s.get("comments", 0),
             "published_at": s.get("published_at", ""),
             "is_latest": s.get("is_latest", False),
-            "category": _infer_category(clean_title),
+            "category": cat,
         })
+
+    # Include AI-discovered viral topics & niches if cached
+    trending_topics: List[str] = []
+    winning_patterns = ""
+    if os.path.exists(INSIGHTS_JSON):
+        try:
+            with open(INSIGHTS_JSON, "r", encoding="utf-8") as f:
+                insights = json.load(f)
+                trending_topics = insights.get("recommended_keywords", [])[:12]
+                winning_patterns = insights.get("winning_patterns", "")
+        except Exception:
+            pass
 
     payload = {
         "channel": stats_payload,
+        "category_counts": category_counts,
+        "trending_topics": trending_topics,
+        "winning_patterns": winning_patterns,
         "shorts": curated_shorts,
     }
     os.makedirs(os.path.dirname(OUTPUT_JSON), exist_ok=True)
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
-    print(f"[Site Exporter] Wrote {len(curated_shorts)} top Shorts + live channel stats to {OUTPUT_JSON}")
+    print(f"[Site Exporter] Wrote {len(curated_shorts)} Shorts + stats + trending topics to {OUTPUT_JSON}")
     return payload
 
 

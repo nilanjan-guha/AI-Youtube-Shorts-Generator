@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ByteWave Creator Studio — @ByteWaveDaily Official Hub</title>
-  <meta name="description" content="Official creator showcase for ByteWave AI (@ByteWaveDaily). Explore our top-performing AI, Space, Quantum Physics, and Global Tech YouTube Shorts." />
+  <title>ByteWave Creator Studio — @ByteWaveDaily Interactive 3D Hub</title>
+  <meta name="description" content="Official interactive 3D showcase for ByteWave AI (@ByteWaveDaily). Watch our top-performing AI, Space, Quantum Physics, Robotics & Geopolitics YouTube Shorts." />
   <link rel="stylesheet" href="./css/theme.css" />
   <link rel="stylesheet" href="./css/animations.css" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- Ambient Motion Backdrop -->
+  <!-- Scroll Progress Bar & 3D Interactive Neural Galaxy -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <canvas id="scene3d" aria-hidden="true"></canvas>
   <div class="bg-orbs" aria-hidden="true">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
@@ -29,13 +31,13 @@
       <nav class="nav-links" id="navLinks" aria-label="Main Navigation">
         <a href="#home" class="active">Home</a>
         <a href="#content">What We Create</a>
-        <a href="#best-videos">Best Videos</a>
+        <a href="#best-videos">Best &amp; Latest Shorts</a>
         <a href="#platforms">Platforms</a>
         <a href="./privacy.html">Privacy Policy</a>
       </nav>
 
       <div style="display: flex; align-items: center; gap: 10px;">
-        <a href="https://www.youtube.com/@ByteWaveDaily?sub_confirmation=1" target="_blank" rel="noopener" class="nav-cta btn-shimmer">
+        <a href="https://www.youtube.com/@ByteWaveDaily?sub_confirmation=1" target="_blank" rel="noopener noreferrer" class="nav-cta btn-shimmer">
           &#9654; Subscribe
         </a>
         <button class="menu-toggle" id="menuToggle" aria-label="Toggle Menu">&#9776;</button>
@@ -48,31 +50,31 @@
     <section class="hero" id="home">
       <div class="container hero-grid">
         <div class="reveal">
-          <div class="live-pill">
+          <div class="live-pill float-playful">
             <span class="live-dot"></span>
-            <span>OFFICIAL CREATOR PORTAL &bull; @ByteWaveDaily</span>
+            <span>INTERACTIVE 3D CREATOR PORTAL &bull; @ByteWaveDaily</span>
           </div>
           <h1>
             Mind-Bending <span class="gradient-text">AI, Quantum &amp; Future Tech</span> in 60 Seconds
           </h1>
           <p>
-            Welcome to <strong>ByteWave Creator Studio</strong> (founded by Nilanjan Guha). We break down bleeding-edge
-            artificial intelligence, space discoveries, robotics, and geopolitical technology into fast, captivating visual stories.
+            Welcome to <strong>ByteWave Creator Studio</strong> (founded by Nilanjan Guha). Explore our live catalog
+            of cutting-edge Artificial Intelligence, Quantum Physics, Space Exploration, Robotics, and Geopolitics Shorts.
           </p>
           <div class="hero-actions">
-            <a href="https://www.youtube.com/@ByteWaveDaily?sub_confirmation=1" target="_blank" rel="noopener" class="btn-primary btn-shimmer">
+            <a href="https://www.youtube.com/@ByteWaveDaily?sub_confirmation=1" target="_blank" rel="noopener noreferrer" class="btn-primary btn-shimmer">
               &#9654; Watch &amp; Subscribe on YouTube
             </a>
             <a href="#best-videos" class="btn-secondary">
-              Explore Top Shorts &darr;
+              Explore Top 60 Shorts &darr;
             </a>
           </div>
-          <p style="margin-top: 14px; font-size: 0.86rem; color: var(--text-muted);">
-            🔥 <a id="featuredBestShort" href="#best-videos" style="color: var(--accent-cyan); text-decoration: underline;">Browse our highest-rated viral Shorts below</a>
+          <p style="margin-top: 14px; font-size: 0.88rem; color: var(--text-muted);">
+            🔥 <a id="featuredBestShort" href="#best-videos" target="_blank" rel="noopener noreferrer" style="color: var(--accent-cyan); text-decoration: underline;">Loading #1 Top Viral Short...</a>
           </p>
         </div>
 
-        <!-- Live Channel Card -->
+        <!-- 3D Interactive Channel Card -->
         <aside class="hero-showcase motion-card reveal reveal-delay-2">
           <div class="banner-wrap">
             <img src="./assets/channel_banner.jpg" alt="ByteWave AI Banner" />
@@ -83,11 +85,11 @@
               <img src="./assets/channel_logo.jpg" alt="ByteWave AI Avatar" class="showcase-avatar" />
               <div>
                 <h2 style="font-size: 1.2rem; margin-bottom: 2px;">ByteWave AI</h2>
-                <span style="font-size: 0.84rem; color: var(--accent-cyan);">@ByteWaveDaily &bull; Tech &amp; Science Media</span>
+                <a href="https://www.youtube.com/@ByteWaveDaily" target="_blank" rel="noopener noreferrer" style="font-size: 0.84rem; color: var(--accent-cyan);">@ByteWaveDaily &bull; Open Channel &nearr;</a>
               </div>
             </div>
             <p style="font-size: 0.88rem; color: var(--text-secondary);">
-              Daily short-form explainers crafted for curious minds exploring the future of humanity, AI agents, and cosmic physics.
+              Daily 60-second explainers built for curious minds following AGI breakthroughs, space anomalies, and future tech.
             </p>
             <div class="showcase-stats">
               <div class="mini-stat">
@@ -114,8 +116,8 @@
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <h2>What We Cover on <span class="gradient-text">ByteWave AI</span></h2>
-            <p>Four high-curiosity content pillars engineered to inform, spark debate, and inspire future builders.</p>
+            <h2>What We Create on <span class="gradient-text">ByteWave AI</span></h2>
+            <p>Four high-curiosity pillars designed to stop the scroll, spark discussion, and demystify tomorrow's technology.</p>
           </div>
         </div>
 
@@ -123,39 +125,45 @@
           <div class="pillar-card motion-card reveal reveal-delay-1">
             <div class="pillar-icon">🤖</div>
             <h3>AI &amp; Humanoid Robotics</h3>
-            <p>From mind-controlled bionic limbs and autonomous coding agents to Tesla Optimus, DeepSeek, and AGI breakthroughs.</p>
+            <p>Mind-controlled bionic limbs, autonomous coding agents, Tesla Optimus, DeepSeek breakthroughs, and AGI safety debates.</p>
           </div>
 
           <div class="pillar-card motion-card reveal reveal-delay-2">
             <div class="pillar-icon">🌌</div>
             <h3>Space, Multiverse &amp; Quantum</h3>
-            <p>James Webb anomalies, parallel universe theories, black hole paradoxes, ISRO missions, and relativistic physics made simple.</p>
+            <p>James Webb anomalies, parallel universe theories, black hole paradoxes, ISRO missions, and relativistic physics.</p>
           </div>
 
           <div class="pillar-card motion-card reveal reveal-delay-3">
             <div class="pillar-icon">🛡️</div>
             <h3>Geopolitics &amp; Defense Tech</h3>
-            <p>Global semiconductor wars, autonomous drone swarms, hypersonic engineering, and strategic global technology shifts.</p>
+            <p>Global semiconductor wars, autonomous drone swarms, hypersonic engineering, and strategic world tech shifts.</p>
           </div>
 
           <div class="pillar-card motion-card reveal reveal-delay-4">
             <div class="pillar-icon">🔐</div>
             <h3>Web3 &amp; Cybersecurity</h3>
-            <p>Smart contract wallets, hardware cold storage safety, post-quantum cryptography, and next-gen decentralized protocols.</p>
+            <p>Smart contract wallets, hardware cold storage audits, post-quantum cryptography, and decentralized protocols.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Interactive Best Videos Gallery -->
+    <!-- Interactive Best & Latest Shorts Gallery -->
     <section class="section" id="best-videos">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <h2>Best Performing <span class="gradient-text">YouTube Shorts</span></h2>
-            <p>Ranked automatically by views and engagement. Click any card to watch inline or jump straight to YouTube.</p>
+            <h2>Top Viral &amp; Latest <span class="gradient-text">YouTube Shorts</span></h2>
+            <p id="loadedShortsCount">Loading live YouTube Shorts leaderboard...</p>
           </div>
         </div>
+
+        <!-- Top 3 Viral Podium -->
+        <div class="leaderboard-grid reveal" id="topLeaderboard"></div>
+
+        <!-- Trending Topics Interactive Chips -->
+        <div class="trending-strip reveal" id="trendingTopicsBar"></div>
 
         <div class="controls-bar reveal">
           <div class="filter-tabs" role="tablist" aria-label="Filter Shorts by topic">
@@ -166,7 +174,13 @@
             <button class="filter-btn" data-category="Geopolitics & Defense">Geopolitics &amp; Defense</button>
             <button class="filter-btn" data-category="Web3 & Security">Web3 &amp; Security</button>
           </div>
-          <input type="search" id="shortsSearch" class="search-input" placeholder="Search best Shorts (e.g. AI, Quantum, Drone)..." aria-label="Search Shorts" />
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+            <select id="shortsSort" class="sort-select" aria-label="Sort Shorts">
+              <option value="views">Sort: Most Viewed First</option>
+              <option value="latest">Sort: Latest Uploaded First</option>
+            </select>
+            <input type="search" id="shortsSearch" class="search-input" placeholder="Search Shorts (AI, Quantum, Drone)..." aria-label="Search Shorts" />
+          </div>
         </div>
 
         <div class="shorts-grid reveal" id="shortsGrid">
@@ -180,28 +194,28 @@
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <h2>Follow &amp; Read <span class="gradient-text">Across Platforms</span></h2>
-            <p>Explore our written tech breakdowns, visual inspiration boards, and official community feeds.</p>
+            <h2>Follow &amp; Connect <span class="gradient-text">Across Platforms</span></h2>
+            <p>Every link below opens in a new tab so you can watch, read, and subscribe without losing your spot.</p>
           </div>
         </div>
 
         <div class="eco-grid">
           <div class="eco-card motion-card reveal reveal-delay-1">
             <h3>📺 YouTube (@ByteWaveDaily)</h3>
-            <p>Our flagship short-form channel with daily AI, Robotics, Quantum Physics, and Global Tech explainers.</p>
-            <a href="https://www.youtube.com/@ByteWaveDaily" target="_blank" rel="noopener" class="eco-link">Open YouTube Channel &rarr;</a>
+            <p>Subscribe for daily viral Shorts covering AI breakthroughs, robotics, space mysteries, and geopolitics.</p>
+            <a href="https://www.youtube.com/@ByteWaveDaily?sub_confirmation=1" target="_blank" rel="noopener noreferrer" class="eco-link">Subscribe on YouTube &rarr;</a>
           </div>
 
           <div class="eco-card motion-card reveal reveal-delay-2">
-            <h3>📝 Dev.to Engineering Notes</h3>
-            <p>Deep-dive companion summaries, key takeaways, and embedded Shorts for developers and tech enthusiasts.</p>
-            <a href="https://dev.to/finithicdeo07" target="_blank" rel="noopener" class="eco-link">Read on Dev.to &rarr;</a>
+            <h3>📝 Dev.to Community Notes</h3>
+            <p>Read deep-dive summaries, curiosity hooks, and embedded Shorts for developers and futurists.</p>
+            <a href="https://dev.to/finithicdeo07" target="_blank" rel="noopener noreferrer" class="eco-link">Follow on Dev.to &rarr;</a>
           </div>
 
           <div class="eco-card motion-card reveal reveal-delay-3">
-            <h3>💻 Open Source Tools &amp; Studio</h3>
-            <p>Curated creator workflow tooling and documentation maintained transparently by Nilanjan Guha.</p>
-            <a href="https://github.com/nilanjan-guha/AI-Youtube-Shorts-Generator" target="_blank" rel="noopener" class="eco-link">View Repository &rarr;</a>
+            <h3>💻 Open Source Creator Studio</h3>
+            <p>Inspect the full open-source workflow, architecture, and Creator Privacy documentation on GitHub.</p>
+            <a href="https://github.com/nilanjan-guha/AI-Youtube-Shorts-Generator" target="_blank" rel="noopener noreferrer" class="eco-link">Open GitHub Repo &rarr;</a>
           </div>
         </div>
       </div>
@@ -214,7 +228,7 @@
       <div class="modal-header">
         <strong id="modalVideoTitle" style="font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 310px;">ByteWave Short</strong>
         <div style="display: flex; align-items: center; gap: 12px;">
-          <a id="modalYtLink" href="#" target="_blank" rel="noopener" style="font-size: 0.78rem; color: var(--accent-cyan); font-weight: 700;">Open YT &rarr;</a>
+          <a id="modalYtLink" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 0.78rem; color: var(--accent-cyan); font-weight: 700;">Open YT &rarr;</a>
           <button class="modal-close" id="modalCloseBtn" aria-label="Close Video">&times;</button>
         </div>
       </div>
@@ -227,18 +241,20 @@
   <footer>
     <div class="container footer-inner">
       <div>
-        &copy; 2026 <strong>ByteWave Creator Studio</strong> (Nilanjan Guha). Contact: <a href="mailto:nilanjanguha8@gmail.com" style="color: var(--accent-cyan);">nilanjanguha8@gmail.com</a>
+        &copy; 2026 <strong>ByteWave Creator Studio</strong> (Nilanjan Guha) &bull; <a href="mailto:nilanjanguha8@gmail.com" style="color: var(--accent-cyan);">nilanjanguha8@gmail.com</a>
       </div>
       <div class="footer-links">
         <a href="#home">Home</a>
         <a href="#content">Content</a>
         <a href="#best-videos">Best Videos</a>
-        <a href="https://www.youtube.com/@ByteWaveDaily" target="_blank" rel="noopener">YouTube</a>
+        <a href="https://www.youtube.com/@ByteWaveDaily" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://dev.to/finithicdeo07" target="_blank" rel="noopener noreferrer">Dev.to</a>
         <a href="./privacy.html">Privacy Policy</a>
       </div>
     </div>
   </footer>
 
+  <script src="./js/3d-scene.js"></script>
   <script src="./js/animations.js"></script>
   <script src="./js/shorts-gallery.js"></script>
 </body>
