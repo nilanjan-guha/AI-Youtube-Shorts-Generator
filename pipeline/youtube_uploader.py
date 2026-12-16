@@ -163,9 +163,9 @@ def generate_engagement_comment(title: str, is_short: bool = True) -> str:
     if is_short:
         return (
             f"🔥 Did this blow your mind? Drop a 🤯 if YES!\n\n"
-            f"👉 SUBSCRIBE + 🔔 Bell for daily mind-bending Shorts you won't find anywhere else!\n\n"
-            f"💬 What topic should I cover NEXT? Comment below — I read EVERY single one! 👇\n\n"
-            f"📌 Share this with someone who NEEDS to see this!"
+            f"👉 SUBSCRIBE to @ByteWaveDaily + 🔔 Bell for daily mind-bending Shorts!\n"
+            f"🌐 Check the description for our Top Shorts AI Hub link!\n\n"
+            f"💬 What topic should I cover NEXT? Comment below — I read EVERY single one! 👇"
         )
     else:
         return (

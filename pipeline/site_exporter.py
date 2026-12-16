@@ -1,4 +1,4 @@
-"""Export real YouTube channel stats, Top Best + Latest Shorts, and trending topics to docs/data/shorts.json."""
+"""Export real YouTube channel stats, Top Best + Latest Shorts (up to 120), tags & AI insights to docs/data/shorts.json."""
 import os
 import json
 import time
@@ -10,19 +10,21 @@ OUTPUT_JSON = os.path.join("docs", "data", "shorts.json")
 INSIGHTS_JSON = os.path.join("data", "channel_insights.json")
 
 
-def _infer_category(title: str) -> str:
-    t = title.lower()
-    if any(k in t for k in ("quantum", "multiverse", "universe", "space", "webb", "black hole", "isro", "moon", "physics")):
+def _infer_category(title: str, tags: List[str] = None) -> str:
+    t = f"{title} {' '.join(tags or [])}".lower()
+    if any(k in t for k in ("quantum", "multiverse", "universe", "space", "webb", "black hole", "isro", "moon", "physics", "mars", "nasa")):
         return "Space & Quantum"
-    if any(k in t for k in ("india", "gdp", "forex", "war", "iran", "missile", "drone", "geopolitics", "china", "vietnam")):
+    if any(k in t for k in ("india", "gdp", "forex", "war", "iran", "missile", "drone", "geopolitics", "china", "vietnam", "defence", "defense", "navy", "army")):
         return "Geopolitics & Defense"
-    if any(k in t for k in ("ethereum", "crypto", "blockchain", "ledger", "wallet", "web3", "defi")):
-        return "Web3 & Security"
-    return "AI & Future Tech"
+    if any(k in t for k in ("gta", "bgmi", "unreal engine", "gaming", "game", "ray tracing", "3d", "fps", "nvidia")):
+        return "Gaming & 3D Tech"
+    if any(k in t for k in ("ethereum", "crypto", "blockchain", "ledger", "wallet", "web3", "defi", "bitcoin", "cybersecurity", "hack")):
+        return "Web3 & Cyber"
+    return "AI & Robotics"
 
 
-def export_site_data(limit: int = 60) -> Dict:
-    """Fetch live YouTube channel stats, top Shorts, latest uploads & trending topics into docs/data/shorts.json."""
+def export_site_data(limit: int = 120) -> Dict:
+    """Fetch live YouTube channel stats, top Shorts, latest uploads & AI insights into docs/data/shorts.json."""
     stats_payload = {
         "channel_name": "ByteWave AI",
         "channel_handle": "@ByteWaveDaily",
@@ -48,7 +50,7 @@ def export_site_data(limit: int = 60) -> Dict:
         except Exception as e:
             print(f"[Site Exporter] Stats fetch note: {e}")
 
-    raw_shorts: List[Dict] = get_channel_shorts_for_promotion(max_videos=300)
+    raw_shorts: List[Dict] = get_channel_shorts_for_promotion(max_videos=400)
     top_half = raw_shorts[: limit // 2]
     latest_sorted = sorted(raw_shorts, key=lambda x: x.get("published_at", ""), reverse=True)
 
@@ -68,7 +70,8 @@ def export_site_data(limit: int = 60) -> Dict:
     category_counts: Dict[str, int] = {}
     for s in combined:
         clean_title = s["title"].replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
-        cat = _infer_category(clean_title)
+        raw_tags = s.get("tags", [])[:8]
+        cat = _infer_category(clean_title, raw_tags)
         category_counts[cat] = category_counts.get(cat, 0) + 1
         curated_shorts.append({
             "id": s["id"],
@@ -82,17 +85,19 @@ def export_site_data(limit: int = 60) -> Dict:
             "published_at": s.get("published_at", ""),
             "is_latest": s.get("is_latest", False),
             "category": cat,
+            "tags": raw_tags,
         })
 
-    # Include AI-discovered viral topics & niches if cached
     trending_topics: List[str] = []
     winning_patterns = ""
+    proven_sub_niches: List[str] = []
     if os.path.exists(INSIGHTS_JSON):
         try:
             with open(INSIGHTS_JSON, "r", encoding="utf-8") as f:
                 insights = json.load(f)
-                trending_topics = insights.get("recommended_keywords", [])[:12]
+                trending_topics = insights.get("recommended_keywords", [])[:14]
                 winning_patterns = insights.get("winning_patterns", "")
+                proven_sub_niches = insights.get("proven_sub_niches", [])[:6]
         except Exception:
             pass
 
@@ -100,6 +105,7 @@ def export_site_data(limit: int = 60) -> Dict:
         "channel": stats_payload,
         "category_counts": category_counts,
         "trending_topics": trending_topics,
+        "proven_sub_niches": proven_sub_niches,
         "winning_patterns": winning_patterns,
         "shorts": curated_shorts,
     }
@@ -107,7 +113,7 @@ def export_site_data(limit: int = 60) -> Dict:
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
 
-    print(f"[Site Exporter] Wrote {len(curated_shorts)} Shorts + stats + trending topics to {OUTPUT_JSON}")
+    print(f"[Site Exporter] Wrote {len(curated_shorts)} Shorts + stats + insights to {OUTPUT_JSON}")
     return payload
 
 

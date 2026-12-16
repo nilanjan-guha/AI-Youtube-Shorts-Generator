@@ -7,13 +7,14 @@
     "subscribers": 94,
     "total_views": 3568,
     "video_count": 1457,
-    "updated_at": "2026-12-16 22:05 IST"
+    "updated_at": "2026-12-16 22:13 IST"
   },
   "category_counts": {
-    "AI & Future Tech": 45,
-    "Geopolitics & Defense": 11,
-    "Web3 & Security": 3,
-    "Space & Quantum": 1
+    "Space & Quantum": 10,
+    "Geopolitics & Defense": 35,
+    "AI & Robotics": 69,
+    "Web3 & Cyber": 5,
+    "Gaming & 3D Tech": 1
   },
   "trending_topics": [
     "Why India's Economy Is Stunniung The World",
@@ -29,8 +30,36 @@
     "The Truth Behind India's Record Forex Reserves",
     "Why Western Media Is Hiding This Truth About India"
   ],
+  "proven_sub_niches": [
+    "Geopolitics and Global Economics",
+    "India's Economic Rise and Foreign Policy",
+    "Mind-Bending Quantum Tech and Future Science"
+  ],
   "winning_patterns": "The titles leverage high-stakes geopolitical curiosity, provocative questions, and the shock-value emoji combined with universal algorithm triggers like #Shorts and #Viral. They exploit FOMO (fear of missing out), national pride/rivalry, and counter-narrative hooks that challenge conventional knowledge, driving immediate click-through and high viewer retention.",
   "shorts": [
+    {
+      "id": "pW12yMw-MoM",
+      "title": "Are Kerbal Space Program Generators Actually Realistic?",
+      "url": "https://youtube.com/shorts/pW12yMw-MoM",
+      "embed_url": "https://www.youtube.com/embed/pW12yMw-MoM",
+      "thumb_url": "https://i.ytimg.com/vi/pW12yMw-MoM/hqdefault.jpg",
+      "views": 58,
+      "likes": 3,
+      "comments": 1,
+      "published_at": "2026-11-27T07:54:47Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "gaming physics accuracy",
+        "is kerbal space program",
+        "is kerbal space program 2 worth it",
+        "is kerbal space program free"
+      ]
+    },
     {
       "id": "HFzGc6pBMO4",
       "title": "Building a Mini Blender in My Own Game Engine?! 😱",
@@ -42,7 +71,63 @@
       "comments": 1,
       "published_at": "2026-11-29T11:22:32Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "3d animation software",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
+    },
+    {
+      "id": "APZk9ZATWDA",
+      "title": "Will AI Turn Humans Into Pets?",
+      "url": "https://youtube.com/shorts/APZk9ZATWDA",
+      "embed_url": "https://www.youtube.com/embed/APZk9ZATWDA",
+      "thumb_url": "https://i.ytimg.com/vi/APZk9ZATWDA/hqdefault.jpg",
+      "views": 18,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T08:36:51Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI dangers",
+        "AI pets",
+        "AI takeover",
+        "Neil deGrasse Tyson AI",
+        "Neil deGrasse Tyson podcast",
+        "Shorts",
+        "Trending",
+        "Viral"
+      ]
+    },
+    {
+      "id": "rdvynLsWJxQ",
+      "title": "This Robot Just Asked for a Hug... Should We Be Scared?",
+      "url": "https://youtube.com/shorts/rdvynLsWJxQ",
+      "embed_url": "https://www.youtube.com/embed/rdvynLsWJxQ",
+      "thumb_url": "https://i.ytimg.com/vi/rdvynLsWJxQ/hqdefault.jpg",
+      "views": 17,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:03:24Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI robot hug",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "XPeng IRON",
+        "XPeng robot",
+        "YouTube Shorts",
+        "advanced robotics"
+      ]
     },
     {
       "id": "Ych141oI5CY",
@@ -55,7 +140,17 @@
       "comments": 1,
       "published_at": "2026-12-01T06:10:49Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "KpTUbqa6H0k",
@@ -68,7 +163,17 @@
       "comments": 1,
       "published_at": "2026-11-29T08:39:47Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "QgYAViAL6UA",
@@ -81,7 +186,17 @@
       "comments": 1,
       "published_at": "2026-12-01T07:46:10Z",
       "is_latest": false,
-      "category": "Web3 & Security"
+      "category": "Web3 & Cyber",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "i7qDme6GwUE",
@@ -94,7 +209,40 @@
       "comments": 1,
       "published_at": "2026-12-01T07:45:36Z",
       "is_latest": false,
-      "category": "Web3 & Security"
+      "category": "Web3 & Cyber",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "7pb5fDZ8IEw",
+      "title": "Can AI Bring Dead Loved Ones Back to Life?",
+      "url": "https://youtube.com/shorts/7pb5fDZ8IEw",
+      "embed_url": "https://www.youtube.com/embed/7pb5fDZ8IEw",
+      "thumb_url": "https://i.ytimg.com/vi/7pb5fDZ8IEw/hqdefault.jpg",
+      "views": 11,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:51:54Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "3D face reconstruction",
+        "AI ethics",
+        "AI replicas",
+        "AI voice cloning",
+        "China AI robot",
+        "Shorts",
+        "Trending",
+        "Viral"
+      ]
     },
     {
       "id": "x4I5SrGT4og",
@@ -107,7 +255,40 @@
       "comments": 1,
       "published_at": "2026-12-02T07:22:44Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "AI danger",
+        "AI weapons warning",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
+    },
+    {
+      "id": "Tdr1oA8oS0I",
+      "title": "Are Designer Babies Real? The Dark Truth Revealed",
+      "url": "https://youtube.com/shorts/Tdr1oA8oS0I",
+      "embed_url": "https://www.youtube.com/embed/Tdr1oA8oS0I",
+      "thumb_url": "https://i.ytimg.com/vi/Tdr1oA8oS0I/hqdefault.jpg",
+      "views": 10,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-28T08:34:08Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "DNA Modification",
+        "Designer Babies",
+        "Future of Humans",
+        "Genetic Engineering",
+        "MRT",
+        "Mitochondrial Replacement Therapy",
+        "Next IAS",
+        "Science News"
+      ]
     },
     {
       "id": "0OVpCKjRLKE",
@@ -120,7 +301,17 @@
       "comments": 0,
       "published_at": "2026-11-28T12:06:05Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India geopolitics",
+        "Indian foreign policy",
+        "Rajiv Bhatia",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "PghpR6FM-BA",
@@ -133,7 +324,63 @@
       "comments": 1,
       "published_at": "2026-11-29T09:25:55Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "_drR793hIio",
+      "title": "Is Dissent The Real Crux Of Democracy?",
+      "url": "https://youtube.com/shorts/_drR793hIio",
+      "embed_url": "https://www.youtube.com/embed/_drR793hIio",
+      "thumb_url": "https://i.ytimg.com/vi/_drR793hIio/hqdefault.jpg",
+      "views": 9,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-27T08:07:10Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "crux of democracy",
+        "democracy and dissent",
+        "democratic values",
+        "freedom of speech"
+      ]
+    },
+    {
+      "id": "3ZOkMgq7W9w",
+      "title": "Are These Robot Shoes Real?! 🤯",
+      "url": "https://youtube.com/shorts/3ZOkMgq7W9w",
+      "embed_url": "https://www.youtube.com/embed/3ZOkMgq7W9w",
+      "thumb_url": "https://i.ytimg.com/vi/3ZOkMgq7W9w/hqdefault.jpg",
+      "views": 8,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:04:58Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI humanoid",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "XPeng IRON robot",
+        "XPeng robotics",
+        "YouTube Shorts",
+        "cool tech gadgets"
+      ]
     },
     {
       "id": "rxK_weT_GSo",
@@ -146,7 +393,17 @@
       "comments": 0,
       "published_at": "2026-11-29T11:35:09Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "OoYpplA_k4I",
@@ -159,7 +416,17 @@
       "comments": 1,
       "published_at": "2026-11-29T11:20:49Z",
       "is_latest": false,
-      "category": "Space & Quantum"
+      "category": "Space & Quantum",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "IfQnHpQVLIY",
@@ -172,7 +439,17 @@
       "comments": 1,
       "published_at": "2026-11-29T08:53:16Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "B2 Bomber stealth technology",
+        "B2 Spirit",
+        "B2 shape explained",
+        "B2 stealth bomber",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts"
+      ]
     },
     {
       "id": "uRvWsXhAcJc",
@@ -185,7 +462,40 @@
       "comments": 1,
       "published_at": "2026-11-28T11:16:35Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "Space & Quantum",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "JWST discoveries",
+        "James Webb Space Telescope",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
+    },
+    {
+      "id": "hAvYQK6TDVA",
+      "title": "Why is SpaceX putting tiles on the nose cone tip?",
+      "url": "https://youtube.com/shorts/hAvYQK6TDVA",
+      "embed_url": "https://www.youtube.com/embed/hAvYQK6TDVA",
+      "thumb_url": "https://i.ytimg.com/vi/hAvYQK6TDVA/hqdefault.jpg",
+      "views": 8,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-27T08:22:01Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Elon Musk",
+        "Shorts",
+        "SpaceX",
+        "SpaceX testing",
+        "Starship",
+        "Starship heat shield",
+        "Trending",
+        "Viral"
+      ]
     },
     {
       "id": "KlnQSO54ESM",
@@ -198,7 +508,17 @@
       "comments": 1,
       "published_at": "2026-12-01T12:58:38Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "AI content production",
+        "AI tools for YouTube",
+        "AI video generator",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "7rY8P8yFAZA",
@@ -211,7 +531,40 @@
       "comments": 1,
       "published_at": "2026-11-29T11:26:34Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "AI robot humor",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
+    },
+    {
+      "id": "xVHjGq8jggM",
+      "title": "Is Artificial Superintelligence Actually Possible?",
+      "url": "https://youtube.com/shorts/xVHjGq8jggM",
+      "embed_url": "https://www.youtube.com/embed/xVHjGq8jggM",
+      "thumb_url": "https://i.ytimg.com/vi/xVHjGq8jggM/hqdefault.jpg",
+      "views": 7,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T11:44:40Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AGI vs ASI",
+        "AI danger",
+        "AI reality check",
+        "ASI",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts"
+      ]
     },
     {
       "id": "cM199uDcymI",
@@ -224,7 +577,17 @@
       "comments": 0,
       "published_at": "2026-11-29T12:03:03Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "wjby0-8MvUQ",
@@ -237,7 +600,17 @@
       "comments": 0,
       "published_at": "2026-11-28T12:26:39Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Big Bang theory",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Roger Penrose",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
     },
     {
       "id": "OJHh5RFVo4w",
@@ -250,7 +623,17 @@
       "comments": 0,
       "published_at": "2026-11-28T12:06:38Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "1971 Bangladesh War",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Geopolitics India",
+        "Indian Foreign Policy",
+        "Indian History Shorts",
+        "Indira Gandhi"
+      ]
     },
     {
       "id": "CCZK3V989gU",
@@ -263,7 +646,17 @@
       "comments": 1,
       "published_at": "2026-11-28T11:05:43Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Aquanaut robot",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "_TpeMUqD-R8",
@@ -276,7 +669,17 @@
       "comments": 0,
       "published_at": "2026-11-28T11:42:46Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "ltMY9KRoEog",
@@ -289,7 +692,17 @@
       "comments": 1,
       "published_at": "2026-12-01T07:46:40Z",
       "is_latest": false,
-      "category": "Web3 & Security"
+      "category": "Web3 & Cyber",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "njGaAgbmIMc",
@@ -302,7 +715,63 @@
       "comments": 1,
       "published_at": "2026-11-29T11:21:55Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "1g9qCcPdBlA",
+      "title": "Who Bought 13,361 Real Silicone Robots?",
+      "url": "https://youtube.com/shorts/1g9qCcPdBlA",
+      "embed_url": "https://www.youtube.com/embed/1g9qCcPdBlA",
+      "thumb_url": "https://i.ytimg.com/vi/1g9qCcPdBlA/hqdefault.jpg",
+      "views": 6,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:52:51Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "advanced robotics",
+        "ai robot 2026",
+        "china robot launch",
+        "future technology"
+      ]
+    },
+    {
+      "id": "F70VFMslxmw",
+      "title": "Why Does This Space Music Sound So Eerie?",
+      "url": "https://youtube.com/shorts/F70VFMslxmw",
+      "embed_url": "https://www.youtube.com/embed/F70VFMslxmw",
+      "thumb_url": "https://i.ytimg.com/vi/F70VFMslxmw/hqdefault.jpg",
+      "views": 6,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T09:48:36Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "cinematic space music",
+        "epic space music",
+        "ksp cinematic",
+        "mars mission music"
+      ]
     },
     {
       "id": "zr4oxfmxEes",
@@ -315,7 +784,17 @@
       "comments": 1,
       "published_at": "2026-12-02T07:11:44Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Erik Lentz",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "lAskyE8hdJo",
@@ -328,7 +807,17 @@
       "comments": 1,
       "published_at": "2026-12-01T13:38:30Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "bhGtP7TaxjM",
@@ -341,7 +830,17 @@
       "comments": 1,
       "published_at": "2026-11-29T10:06:32Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "J5OO4JM3U0c",
@@ -354,7 +853,17 @@
       "comments": 1,
       "published_at": "2026-11-29T08:38:17Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "BMP-2 destruction",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "9CtbgJLSSzY",
@@ -367,7 +876,63 @@
       "comments": 1,
       "published_at": "2026-11-29T08:20:39Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "PrvEwk_Ys8w",
+      "title": "Running Diagnostic on Most Realistic Humanoid Robot? 😱",
+      "url": "https://youtube.com/shorts/PrvEwk_Ys8w",
+      "embed_url": "https://www.youtube.com/embed/PrvEwk_Ys8w",
+      "thumb_url": "https://i.ytimg.com/vi/PrvEwk_Ys8w/hqdefault.jpg",
+      "views": 6,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-28T09:31:34Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "zq9D2ay_W88",
+      "title": "How Does A Rubber Face Smile Without Muscles?",
+      "url": "https://youtube.com/shorts/zq9D2ay_W88",
+      "embed_url": "https://www.youtube.com/embed/zq9D2ay_W88",
+      "thumb_url": "https://i.ytimg.com/vi/zq9D2ay_W88/hqdefault.jpg",
+      "views": 5,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:52:30Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "ai robot expression",
+        "android facial muscles",
+        "china humanoid robot",
+        "creepy robot smiles"
+      ]
     },
     {
       "id": "wPbapFcXcow",
@@ -380,7 +945,17 @@
       "comments": 0,
       "published_at": "2026-11-29T12:13:22Z",
       "is_latest": false,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Modi and Trump",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "bBM3wNg_HLI",
@@ -393,7 +968,17 @@
       "comments": 1,
       "published_at": "2026-11-29T09:58:20Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Bussard collector",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Star Trek",
+        "Trending"
+      ]
     },
     {
       "id": "j2BteSmyyrA",
@@ -406,7 +991,17 @@
       "comments": 1,
       "published_at": "2026-11-29T09:41:58Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "PSIR optional",
+        "Rahul Puri",
+        "Rau's IAS",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "jljcslODwq4",
@@ -419,7 +1014,408 @@
       "comments": 1,
       "published_at": "2026-11-29T08:18:14Z",
       "is_latest": false,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Ian Bremmer",
+        "Shorts",
+        "Shorts Feed",
+        "TED talk",
+        "Trending"
+      ]
+    },
+    {
+      "id": "srTUgvvhC80",
+      "title": "Why Scientists Hate the Cosmological Constant 😱",
+      "url": "https://youtube.com/shorts/srTUgvvhC80",
+      "embed_url": "https://www.youtube.com/embed/srTUgvvhC80",
+      "thumb_url": "https://i.ytimg.com/vi/srTUgvvhC80/hqdefault.jpg",
+      "views": 5,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-28T11:43:42Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "R0XWdY9YQS0",
+      "title": "What Happens If You Hold 1 Gram of Plutonium?",
+      "url": "https://youtube.com/shorts/R0XWdY9YQS0",
+      "embed_url": "https://www.youtube.com/embed/R0XWdY9YQS0",
+      "thumb_url": "https://i.ytimg.com/vi/R0XWdY9YQS0/hqdefault.jpg",
+      "views": 5,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-27T07:55:12Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "1 gram of plutonium",
+        "RTG space power",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "atomic energy",
+        "dangerous elements"
+      ]
+    },
+    {
+      "id": "-fQUvx2qyGU",
+      "title": "When AI Writes Code Nobody Can Read... 😱",
+      "url": "https://youtube.com/shorts/-fQUvx2qyGU",
+      "embed_url": "https://www.youtube.com/embed/-fQUvx2qyGU",
+      "thumb_url": "https://i.ytimg.com/vi/-fQUvx2qyGU/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-02T08:01:14Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI coding",
+        "AI developments",
+        "AI generated code",
+        "AI replacing programmers",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts"
+      ]
+    },
+    {
+      "id": "yHanbyFt3Dw",
+      "title": "Will Vibe Coding Replace Software Engineers? 😱",
+      "url": "https://youtube.com/shorts/yHanbyFt3Dw",
+      "embed_url": "https://www.youtube.com/embed/yHanbyFt3Dw",
+      "thumb_url": "https://i.ytimg.com/vi/yHanbyFt3Dw/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-02T07:59:47Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "AI coding assistant",
+        "AI software engineering",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
+    },
+    {
+      "id": "aGU-aJ0B5EQ",
+      "title": "Is India Really a Vishwaguru Now? The Truth About Modi's ... 😱",
+      "url": "https://youtube.com/shorts/aGU-aJ0B5EQ",
+      "embed_url": "https://www.youtube.com/embed/aGU-aJ0B5EQ",
+      "thumb_url": "https://i.ytimg.com/vi/aGU-aJ0B5EQ/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-01T12:34:03Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Akash Banerjee",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Geopolitics India",
+        "Global Image of India",
+        "India Vishwaguru",
+        "Indian Diplomacy"
+      ]
+    },
+    {
+      "id": "5ehbMYFRD0c",
+      "title": "Is This NASA-Grade Crypto Chip Safer Than Your Wallet? 😱",
+      "url": "https://youtube.com/shorts/5ehbMYFRD0c",
+      "embed_url": "https://www.youtube.com/embed/5ehbMYFRD0c",
+      "thumb_url": "https://i.ytimg.com/vi/5ehbMYFRD0c/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-01T07:47:15Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Breaking News",
+        "EAL6+ security",
+        "Explore Page",
+        "FYP",
+        "NASA grade crypto chip",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
+    },
+    {
+      "id": "MYeNfMn9pBo",
+      "title": "What Crypto Wallet Does Vitalik Buterin Actually Use? 😱",
+      "url": "https://youtube.com/shorts/MYeNfMn9pBo",
+      "embed_url": "https://www.youtube.com/embed/MYeNfMn9pBo",
+      "thumb_url": "https://i.ytimg.com/vi/MYeNfMn9pBo/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-01T07:45:11Z",
+      "is_latest": false,
+      "category": "Web3 & Cyber",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "IX5CP5Kft2s",
+      "title": "Is the Universe Shaped Like a Donut?",
+      "url": "https://youtube.com/shorts/IX5CP5Kft2s",
+      "embed_url": "https://www.youtube.com/embed/IX5CP5Kft2s",
+      "thumb_url": "https://i.ytimg.com/vi/IX5CP5Kft2s/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T11:12:21Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "astronomy facts",
+        "cosmic hall of mirrors",
+        "infinite universe",
+        "mind blowing space facts"
+      ]
+    },
+    {
+      "id": "LzCQ-KuiKHE",
+      "title": "Is This Humanoid Robot Alive? 🤖",
+      "url": "https://youtube.com/shorts/LzCQ-KuiKHE",
+      "embed_url": "https://www.youtube.com/embed/LzCQ-KuiKHE",
+      "thumb_url": "https://i.ytimg.com/vi/LzCQ-KuiKHE/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T10:04:07Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI robot copies human",
+        "AI technology 2024",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "XPeng IRON robot",
+        "XPeng humanoid hands on",
+        "YouTube Shorts"
+      ]
+    },
+    {
+      "id": "NSoB3DxJ-7E",
+      "title": "Do Quantum Computers Actually Create Parallel Universes?",
+      "url": "https://youtube.com/shorts/NSoB3DxJ-7E",
+      "embed_url": "https://www.youtube.com/embed/NSoB3DxJ-7E",
+      "thumb_url": "https://i.ytimg.com/vi/NSoB3DxJ-7E/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T09:37:16Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "abhijit chavda quantum computing",
+        "future technology",
+        "multiverse theory",
+        "parallel universes reality"
+      ]
+    },
+    {
+      "id": "bSllmRVyzgw",
+      "title": "Hot Dogs vs Cigarettes: Sach Me Life Kam Hoti Hai?",
+      "url": "https://youtube.com/shorts/bSllmRVyzgw",
+      "embed_url": "https://www.youtube.com/embed/bSllmRVyzgw",
+      "thumb_url": "https://i.ytimg.com/vi/bSllmRVyzgw/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-11-27T09:15:22Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Hot dogs vs cigarettes",
+        "Shorts",
+        "Trending",
+        "Viral",
+        "YouTube Shorts",
+        "daily facts shorts",
+        "does smoking reduce life",
+        "facttechz amazing facts"
+      ]
+    },
+    {
+      "id": "uJQFiyOUnVY",
+      "title": "What Is India's Real Economic Vision? 😱",
+      "url": "https://youtube.com/shorts/uJQFiyOUnVY",
+      "embed_url": "https://www.youtube.com/embed/uJQFiyOUnVY",
+      "thumb_url": "https://i.ytimg.com/vi/uJQFiyOUnVY/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 0,
+      "published_at": "2026-11-28T12:17:30Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Economic policy India",
+        "Explore Page",
+        "FYP",
+        "Falling rupee reasons",
+        "India economic vision",
+        "India economic vulnerability",
+        "India future growth"
+      ]
+    },
+    {
+      "id": "td9wtjEk8Hs",
+      "title": "Why China's Universities Destroy India's? 😱",
+      "url": "https://youtube.com/shorts/td9wtjEk8Hs",
+      "embed_url": "https://www.youtube.com/embed/td9wtjEk8Hs",
+      "thumb_url": "https://i.ytimg.com/vi/td9wtjEk8Hs/hqdefault.jpg",
+      "views": 4,
+      "likes": 1,
+      "comments": 0,
+      "published_at": "2026-11-28T12:16:54Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "r8N07j3zlYE",
+      "title": "Why Did Japan Just Offer India Stealth Warships? 😱",
+      "url": "https://youtube.com/shorts/r8N07j3zlYE",
+      "embed_url": "https://www.youtube.com/embed/r8N07j3zlYE",
+      "thumb_url": "https://i.ytimg.com/vi/r8N07j3zlYE/hqdefault.jpg",
+      "views": 4,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-01T05:33:06Z",
+      "is_latest": false,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Asian defense alliance",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India Japan defense partnership",
+        "Indian Navy latest news",
+        "Indo Pacific defense",
+        "Japan India warship deal"
+      ]
+    },
+    {
+      "id": "nz-ACtTlB8Q",
+      "title": "Is This Secret Ray Tracing Footage Real? 😱",
+      "url": "https://youtube.com/shorts/nz-ACtTlB8Q",
+      "embed_url": "https://www.youtube.com/embed/nz-ACtTlB8Q",
+      "thumb_url": "https://i.ytimg.com/vi/nz-ACtTlB8Q/hqdefault.jpg",
+      "views": 4,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-29T11:20:11Z",
+      "is_latest": false,
+      "category": "Gaming & 3D Tech",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "sGAx4NBuAz0",
+      "title": "Is This Transparent Camera The Ultimate 2026 Gadget? 😱",
+      "url": "https://youtube.com/shorts/sGAx4NBuAz0",
+      "embed_url": "https://www.youtube.com/embed/sGAx4NBuAz0",
+      "thumb_url": "https://i.ytimg.com/vi/sGAx4NBuAz0/hqdefault.jpg",
+      "views": 3,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-15T04:59:42Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "AI gadgets to buy",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Godox C100",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
+    },
+    {
+      "id": "L7M5oSsRCp4",
+      "title": "Why Experienced Devs Face No Gap? 😱",
+      "url": "https://youtube.com/shorts/L7M5oSsRCp4",
+      "embed_url": "https://www.youtube.com/embed/L7M5oSsRCp4",
+      "thumb_url": "https://i.ytimg.com/vi/L7M5oSsRCp4/hqdefault.jpg",
+      "views": 3,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-02T08:00:36Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "pdAmBewDkH4",
@@ -432,7 +1428,17 @@
       "comments": 1,
       "published_at": "2026-12-16T16:15:15Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "3LzxwD9rU2k",
@@ -445,7 +1451,17 @@
       "comments": 1,
       "published_at": "2026-12-16T16:15:04Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "CRISPR Cas9",
+        "DNA editing",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending"
+      ]
     },
     {
       "id": "AiK7dLXQGjY",
@@ -458,7 +1474,17 @@
       "comments": 1,
       "published_at": "2026-12-16T16:14:41Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "t0fy7sKo4Kk",
@@ -471,7 +1497,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:55:07Z",
       "is_latest": true,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Asia geopolitics",
+        "BRICS de dollarization",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India Japan alliance",
+        "Japan US relations",
+        "Prashant Dhawan"
+      ]
     },
     {
       "id": "WAtYF5jLGLw",
@@ -484,7 +1520,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:54:01Z",
       "is_latest": true,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India Japan trade",
+        "India foreign policy",
+        "Prashant Dhawan",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "L2FFdpE-E_s",
@@ -497,7 +1543,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:53:04Z",
       "is_latest": true,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India economic weakness",
+        "India vs US dollar",
+        "Indian currency demand",
+        "Indian economy 2024",
+        "Prashant Dhawan analysis"
+      ]
     },
     {
       "id": "-Kt3djRxoDY",
@@ -510,7 +1566,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:52:29Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Japan dropping US dollar",
+        "Japan yen dollar",
+        "Prashant Dhawan",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "oGIF7Z2xmp0",
@@ -523,7 +1589,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:04:21Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "aCks7llAmwA",
@@ -536,7 +1612,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:03:12Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "UqVcMGR4Ad0",
@@ -549,7 +1635,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:02:04Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "uSRnC1ryDzQ",
@@ -562,7 +1658,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:01:42Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "4lqfFZlN3ZI",
@@ -575,7 +1681,17 @@
       "comments": 1,
       "published_at": "2026-12-16T15:00:07Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "cUEsQ_A_b78",
@@ -588,20 +1704,17 @@
       "comments": 1,
       "published_at": "2026-12-15T05:00:08Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
-    },
-    {
-      "id": "sGAx4NBuAz0",
-      "title": "Is This Transparent Camera The Ultimate 2026 Gadget? 😱",
-      "url": "https://youtube.com/shorts/sGAx4NBuAz0",
-      "embed_url": "https://www.youtube.com/embed/sGAx4NBuAz0",
-      "thumb_url": "https://i.ytimg.com/vi/sGAx4NBuAz0/hqdefault.jpg",
-      "views": 3,
-      "likes": 1,
-      "comments": 1,
-      "published_at": "2026-12-15T04:59:42Z",
-      "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "WmNZ5qUfDaA",
@@ -614,7 +1727,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:59:05Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "Web3 & Cyber",
+      "tags": [
+        "AI Voice Mouse",
+        "AI mouse review",
+        "AI productivity hacks",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "OAKAI VoiceMouse",
+        "Shorts"
+      ]
     },
     {
       "id": "RwHc1BAVhMQ",
@@ -627,7 +1750,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:58:41Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "AI dashboard companion",
+        "AI gadgets",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Mokuku AI robot",
+        "Shorts",
+        "Shorts Feed"
+      ]
     },
     {
       "id": "Mjstm00ZUGc",
@@ -640,7 +1773,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:58:14Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "84ULVe-y3Ag",
@@ -653,7 +1796,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:22:10Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "lfvYsUFH4l0",
@@ -666,7 +1819,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:21:50Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "oeAjdifaVyA",
@@ -679,7 +1842,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:21:13Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "bIjjdPmjCAI",
@@ -692,7 +1865,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:20:58Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "BZ9xYqizs7k",
@@ -705,7 +1888,17 @@
       "comments": 1,
       "published_at": "2026-12-15T04:20:13Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "2KPHaMANxEI",
@@ -718,7 +1911,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:29:46Z",
       "is_latest": true,
-      "category": "Geopolitics & Defense"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Bangladesh vs India textile",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Indian economy",
+        "Indian manufacturing",
+        "Modi economic policy",
+        "Shorts"
+      ]
     },
     {
       "id": "5C5s_wALWsQ",
@@ -731,7 +1934,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:29:25Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Abdul Basit meltdown",
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India Pakistan news",
+        "Indian economy",
+        "Modi economic masterstroke",
+        "Pakistan envoy TV interview"
+      ]
     },
     {
       "id": "zyjK5Ns2aVI",
@@ -744,7 +1957,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:28:59Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "G20 Summit news",
+        "Geopolitics today",
+        "Modi Trump economics",
+        "Pakistan bankruptcy",
+        "Pakistan economy"
+      ]
     },
     {
       "id": "x1KFo69hEpc",
@@ -757,7 +1980,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:28:46Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Geopolitics explained",
+        "India Canada relations",
+        "Indian economy",
+        "Khalistan history",
+        "Khalistan movement"
+      ]
     },
     {
       "id": "kTt8tjZG_IU",
@@ -770,7 +2003,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:28:07Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Geopolitics India",
+        "India Canada Trade Deal",
+        "India Canada relations",
+        "Indian economy growth",
+        "Khalistani extremists"
+      ]
     },
     {
       "id": "IBcEt84Nsgg",
@@ -783,7 +2026,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:18:06Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
     },
     {
       "id": "KtCZj5fkhhA",
@@ -796,7 +2049,17 @@
       "comments": 1,
       "published_at": "2026-12-14T03:18:06Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     },
     {
       "id": "E-ZfXrQ3OLY",
@@ -809,7 +2072,730 @@
       "comments": 1,
       "published_at": "2026-12-14T03:16:56Z",
       "is_latest": true,
-      "category": "AI & Future Tech"
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "DWOc3KFEcws",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/DWOc3KFEcws",
+      "embed_url": "https://www.youtube.com/embed/DWOc3KFEcws",
+      "thumb_url": "https://i.ytimg.com/vi/DWOc3KFEcws/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:16:54Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "4tAh20mrxWw",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/4tAh20mrxWw",
+      "embed_url": "https://www.youtube.com/embed/4tAh20mrxWw",
+      "thumb_url": "https://i.ytimg.com/vi/4tAh20mrxWw/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-14T03:16:24Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "1ghEnE_8A8Q",
+      "title": "Laid Off? Why You Should Stop Coding For 90 Days 😱",
+      "url": "https://youtube.com/shorts/1ghEnE_8A8Q",
+      "embed_url": "https://www.youtube.com/embed/1ghEnE_8A8Q",
+      "thumb_url": "https://i.ytimg.com/vi/1ghEnE_8A8Q/hqdefault.jpg",
+      "views": 1,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T17:08:34Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "6ApSsA763ys",
+      "title": "Can Computers Simulate Every Atom in Your Body? 😱",
+      "url": "https://youtube.com/shorts/6ApSsA763ys",
+      "embed_url": "https://www.youtube.com/embed/6ApSsA763ys",
+      "thumb_url": "https://i.ytimg.com/vi/6ApSsA763ys/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-12T16:49:47Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "yzkfIe959fo",
+      "title": "Why Everything You Know About Quantum Computers Is Wrong! 😱",
+      "url": "https://youtube.com/shorts/yzkfIe959fo",
+      "embed_url": "https://www.youtube.com/embed/yzkfIe959fo",
+      "thumb_url": "https://i.ytimg.com/vi/yzkfIe959fo/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-12T16:49:19Z",
+      "is_latest": true,
+      "category": "Space & Quantum",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "IBM quantum computer",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
+    },
+    {
+      "id": "P6ehjemvTmE",
+      "title": "Why Is Your iPhone Battery Life Decreasing Fast? 😱",
+      "url": "https://youtube.com/shorts/P6ehjemvTmE",
+      "embed_url": "https://www.youtube.com/embed/P6ehjemvTmE",
+      "thumb_url": "https://i.ytimg.com/vi/P6ehjemvTmE/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:48:52Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "vdBXjGpWNtM",
+      "title": "What Happens When You Look At A Qubit? 😱",
+      "url": "https://youtube.com/shorts/vdBXjGpWNtM",
+      "embed_url": "https://www.youtube.com/embed/vdBXjGpWNtM",
+      "thumb_url": "https://i.ytimg.com/vi/vdBXjGpWNtM/hqdefault.jpg",
+      "views": 1,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:48:19Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "ifGPDFk7tVs",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/ifGPDFk7tVs",
+      "embed_url": "https://www.youtube.com/embed/ifGPDFk7tVs",
+      "thumb_url": "https://i.ytimg.com/vi/ifGPDFk7tVs/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:08:20Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "6ObDtLgOeuQ",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/6ObDtLgOeuQ",
+      "embed_url": "https://www.youtube.com/embed/6ObDtLgOeuQ",
+      "thumb_url": "https://i.ytimg.com/vi/6ObDtLgOeuQ/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:07:54Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "2gTot54EaaA",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/2gTot54EaaA",
+      "embed_url": "https://www.youtube.com/embed/2gTot54EaaA",
+      "thumb_url": "https://i.ytimg.com/vi/2gTot54EaaA/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:07:45Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "wmmnKN8dUE8",
+      "title": "Are These Mind Blowing Discoveries Real or Fake? 😱",
+      "url": "https://youtube.com/shorts/wmmnKN8dUE8",
+      "embed_url": "https://www.youtube.com/embed/wmmnKN8dUE8",
+      "thumb_url": "https://i.ytimg.com/vi/wmmnKN8dUE8/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:06:47Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "-YAAF-SD_8w",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/-YAAF-SD_8w",
+      "embed_url": "https://www.youtube.com/embed/-YAAF-SD_8w",
+      "thumb_url": "https://i.ytimg.com/vi/-YAAF-SD_8w/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-12T16:06:12Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "ByteWave",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts"
+      ]
+    },
+    {
+      "id": "x-r4f7ejA0E",
+      "title": "Why Are Governments Ditching The Dollar Right Now? 😱",
+      "url": "https://youtube.com/shorts/x-r4f7ejA0E",
+      "embed_url": "https://www.youtube.com/embed/x-r4f7ejA0E",
+      "thumb_url": "https://i.ytimg.com/vi/x-r4f7ejA0E/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-11T17:31:07Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "l0zQaDNW79s",
+      "title": "Why Is India Quietly Dumping $50B in US Treasury? 😱",
+      "url": "https://youtube.com/shorts/l0zQaDNW79s",
+      "embed_url": "https://www.youtube.com/embed/l0zQaDNW79s",
+      "thumb_url": "https://i.ytimg.com/vi/l0zQaDNW79s/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-11T17:30:39Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "De-dollarization explained",
+        "Dedollarization",
+        "Explore Page",
+        "FYP",
+        "Financial News",
+        "Global Economy 2024",
+        "Global Trade"
+      ]
+    },
+    {
+      "id": "6XV_1jPdGGg",
+      "title": "Why Democracy Is Secretly Failing Globally? 😱",
+      "url": "https://youtube.com/shorts/6XV_1jPdGGg",
+      "embed_url": "https://www.youtube.com/embed/6XV_1jPdGGg",
+      "thumb_url": "https://i.ytimg.com/vi/6XV_1jPdGGg/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-11T17:02:09Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "uBGOAzFoaho",
+      "title": "Is the US Actually Becoming an Autocracy? 😱",
+      "url": "https://youtube.com/shorts/uBGOAzFoaho",
+      "embed_url": "https://www.youtube.com/embed/uBGOAzFoaho",
+      "thumb_url": "https://i.ytimg.com/vi/uBGOAzFoaho/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T17:01:41Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "US democracy"
+      ]
+    },
+    {
+      "id": "fBfIoIR3ZfA",
+      "title": "Why Did Justin Trudeau Ruin India-Canada Ties? 😱",
+      "url": "https://youtube.com/shorts/fBfIoIR3ZfA",
+      "embed_url": "https://www.youtube.com/embed/fBfIoIR3ZfA",
+      "thumb_url": "https://i.ytimg.com/vi/fBfIoIR3ZfA/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:44:27Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Foreign policy India",
+        "Geopolitics India",
+        "India Canada news",
+        "India Canada relations",
+        "Justin Trudeau India"
+      ]
+    },
+    {
+      "id": "ulIKf5GZMGM",
+      "title": "Canada Citizen or Indian Patriot? The Shocking Truth! 😱",
+      "url": "https://youtube.com/shorts/ulIKf5GZMGM",
+      "embed_url": "https://www.youtube.com/embed/ulIKf5GZMGM",
+      "thumb_url": "https://i.ytimg.com/vi/ulIKf5GZMGM/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:43:41Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Canada immigration truth",
+        "Canadian citizenship",
+        "Explore Page",
+        "FYP",
+        "Geopolitics",
+        "India Canada relations",
+        "India news live"
+      ]
+    },
+    {
+      "id": "FJOJTb3xy_U",
+      "title": "How Did Only 2% Ruin India-Canada Relations? 😱",
+      "url": "https://youtube.com/shorts/FJOJTb3xy_U",
+      "embed_url": "https://www.youtube.com/embed/FJOJTb3xy_U",
+      "thumb_url": "https://i.ytimg.com/vi/FJOJTb3xy_U/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:43:09Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "-nqLGQ70TG8",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/-nqLGQ70TG8",
+      "embed_url": "https://www.youtube.com/embed/-nqLGQ70TG8",
+      "thumb_url": "https://i.ytimg.com/vi/-nqLGQ70TG8/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:05:40Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "LN-7sKpRsZ8",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/LN-7sKpRsZ8",
+      "embed_url": "https://www.youtube.com/embed/LN-7sKpRsZ8",
+      "thumb_url": "https://i.ytimg.com/vi/LN-7sKpRsZ8/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:05:12Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "syB_XrTpMXE",
+      "title": "Are These Mind Blowing Discoveries Real? 😱",
+      "url": "https://youtube.com/shorts/syB_XrTpMXE",
+      "embed_url": "https://www.youtube.com/embed/syB_XrTpMXE",
+      "thumb_url": "https://i.ytimg.com/vi/syB_XrTpMXE/hqdefault.jpg",
+      "views": 0,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-12-11T16:04:38Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "Xi9OreRXdHI",
+      "title": "Why Did India's GDP Just Shock Everyone at 7.8%? 😱",
+      "url": "https://youtube.com/shorts/Xi9OreRXdHI",
+      "embed_url": "https://www.youtube.com/embed/Xi9OreRXdHI",
+      "thumb_url": "https://i.ytimg.com/vi/Xi9OreRXdHI/hqdefault.jpg",
+      "views": 2,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:25:01Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "GDP growth rate",
+        "India GDP 2026",
+        "India News",
+        "India economic surge",
+        "Indian Economy"
+      ]
+    },
+    {
+      "id": "CyFvu0dK-uM",
+      "title": "Where Is This $136B Actually Going? 😱",
+      "url": "https://youtube.com/shorts/CyFvu0dK-uM",
+      "embed_url": "https://www.youtube.com/embed/CyFvu0dK-uM",
+      "thumb_url": "https://i.ytimg.com/vi/CyFvu0dK-uM/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:24:31Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "136 Billion Dollar Secret",
+        "Breaking News",
+        "Economic Surge",
+        "Economy Surging",
+        "Explore Page",
+        "FYP",
+        "Finance News",
+        "Foreign Investment India"
+      ]
+    },
+    {
+      "id": "cM3e1W0a6Yw",
+      "title": "Will India Be The 3rd Biggest Economy By 2030? 😱",
+      "url": "https://youtube.com/shorts/cM3e1W0a6Yw",
+      "embed_url": "https://www.youtube.com/embed/cM3e1W0a6Yw",
+      "thumb_url": "https://i.ytimg.com/vi/cM3e1W0a6Yw/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:23:54Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Economy 2030",
+        "Explore Page",
+        "FYP",
+        "Global Economy 2030",
+        "India Economy 2030",
+        "India Financial Surge",
+        "India GDP Growth"
+      ]
+    },
+    {
+      "id": "f98ckValwP4",
+      "title": "Is India's Record Forex Shield Proof of an Economic Miracle? 😱",
+      "url": "https://youtube.com/shorts/f98ckValwP4",
+      "embed_url": "https://www.youtube.com/embed/f98ckValwP4",
+      "thumb_url": "https://i.ytimg.com/vi/f98ckValwP4/hqdefault.jpg",
+      "views": 2,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:23:17Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "_-l6ZeANCTA",
+      "title": "Why India's $78B Forex Reserve Is Shocking The World 😱",
+      "url": "https://youtube.com/shorts/_-l6ZeANCTA",
+      "embed_url": "https://www.youtube.com/embed/_-l6ZeANCTA",
+      "thumb_url": "https://i.ytimg.com/vi/_-l6ZeANCTA/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:22:48Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "India dollar inflow",
+        "India economy",
+        "India wealth surge",
+        "Indian economy news",
+        "Shorts"
+      ]
+    },
+    {
+      "id": "nY9vC1XVbiQ",
+      "title": "Did the AI Bubble Just Burst? 😱",
+      "url": "https://youtube.com/shorts/nY9vC1XVbiQ",
+      "embed_url": "https://www.youtube.com/embed/nY9vC1XVbiQ",
+      "thumb_url": "https://i.ytimg.com/vi/nY9vC1XVbiQ/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:08:14Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "zbhQw6efDNo",
+      "title": "Why You Shouldn't Celebrate the Rupee Rising! 😱",
+      "url": "https://youtube.com/shorts/zbhQw6efDNo",
+      "embed_url": "https://www.youtube.com/embed/zbhQw6efDNo",
+      "thumb_url": "https://i.ytimg.com/vi/zbhQw6efDNo/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:07:49Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
+      "id": "QoFKT2tGUn4",
+      "title": "How Will We Pay For Imports Without Dollars? 😱",
+      "url": "https://youtube.com/shorts/QoFKT2tGUn4",
+      "embed_url": "https://www.youtube.com/embed/QoFKT2tGUn4",
+      "thumb_url": "https://i.ytimg.com/vi/QoFKT2tGUn4/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:07:34Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FPI inflows",
+        "FYP",
+        "Indian Rupee vs Dollar",
+        "Indian economy",
+        "Shorts",
+        "Shorts Feed"
+      ]
+    },
+    {
+      "id": "CGB3qixXEiA",
+      "title": "Was this rupee comeback a mistake? 📉🇮🇳 😱",
+      "url": "https://youtube.com/shorts/CGB3qixXEiA",
+      "embed_url": "https://www.youtube.com/embed/CGB3qixXEiA",
+      "thumb_url": "https://i.ytimg.com/vi/CGB3qixXEiA/hqdefault.jpg",
+      "views": 1,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:06:58Z",
+      "is_latest": true,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
     }
   ]
 }

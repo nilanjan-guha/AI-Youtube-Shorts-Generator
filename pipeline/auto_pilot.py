@@ -483,7 +483,8 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
                 f"Drop your answer in the comments below! 👇\n\n"
                 f"🔍 Topics Covered: {', '.join(live_trending_searches[:4])}\n\n"
                 f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum, Space & Geopolitics Shorts! 🚀\n"
-                f"👉 https://www.youtube.com/@ByteWaveDaily\n\n"
+                f"📺 Channel: https://www.youtube.com/@ByteWaveDaily\n"
+                f"🌐 Website Hub & Top Shorts: https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/\n\n"
                 f"{' '.join(clean_hashtags[:10])}"
             )
             return {
@@ -543,7 +544,8 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
     full_desc = (
         f"{original_title}\n\n"
         f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum & Future Tech Shorts! 🚀\n"
-        f"👉 https://www.youtube.com/@ByteWaveDaily\n"
+        f"📺 Channel: https://www.youtube.com/@ByteWaveDaily\n"
+        f"🌐 Website Hub & Top Shorts: https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/\n"
         f"Drop your comments and perspective below 👇\n\n"
         f"{' '.join(clean_hashtags[:18])}"
     )

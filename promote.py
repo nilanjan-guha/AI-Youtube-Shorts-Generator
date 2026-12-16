@@ -53,7 +53,7 @@ async def main():
             shorts_cache = get_channel_shorts_for_promotion(max_videos=250)
             last_yt_scan = time.time()
             try:
-                export_site_data(limit=60)
+                export_site_data(limit=120)
             except Exception as e:
                 print(f" -> [Site Exporter Note]: {e}")
             if shorts_cache:
