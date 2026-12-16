@@ -16,7 +16,7 @@ CACHE_FILE = os.path.join("data", "channel_insights.json") if os.path.exists("da
 CACHE_TTL_SECONDS = 3600  # Refresh channel insights every 1 hour
 
 
-def fetch_channel_top_videos(max_videos: int = 50) -> List[Dict]:
+def fetch_channel_top_videos(max_videos: int = 150) -> List[Dict]:
     """Fetch recent uploads from the authenticated YouTube channel and sort by views and likes."""
     try:
         from .youtube_uploader import get_authenticated_service
@@ -30,49 +30,99 @@ def fetch_channel_top_videos(max_videos: int = 50) -> List[Dict]:
             return []
 
         channel_item = ch_resp["items"][0]
-        channel_name = channel_item["snippet"]["title"]
         uploads_playlist = channel_item["contentDetails"]["relatedPlaylists"]["uploads"]
 
-        # Fetch playlist items
-        pl_resp = yt.playlistItems().list(
-            playlistId=uploads_playlist,
-            part="snippet,contentDetails",
-            maxResults=min(max_videos, 50),
-        ).execute()
+        # Paginate playlist items up to max_videos
+        vid_ids: List[str] = []
+        next_page_token = None
+        while len(vid_ids) < max_videos:
+            batch_limit = min(50, max_videos - len(vid_ids))
+            pl_resp = yt.playlistItems().list(
+                playlistId=uploads_playlist,
+                part="contentDetails",
+                maxResults=batch_limit,
+                pageToken=next_page_token,
+            ).execute()
 
-        vid_ids = [
-            item["contentDetails"]["videoId"]
-            for item in pl_resp.get("items", [])
-            if "contentDetails" in item
-        ]
+            batch_ids = [
+                item["contentDetails"]["videoId"]
+                for item in pl_resp.get("items", [])
+                if "contentDetails" in item
+            ]
+            vid_ids.extend(batch_ids)
+            next_page_token = pl_resp.get("nextPageToken")
+            if not next_page_token or not batch_ids:
+                break
 
         if not vid_ids:
             return []
 
-        vids_resp = yt.videos().list(
-            id=",".join(vid_ids),
-            part="snippet,statistics,contentDetails",
-        ).execute()
-
         video_list = []
-        for v in vids_resp.get("items", []):
-            st = v.get("statistics", {})
-            video_list.append({
-                "id": v["id"],
-                "title": v["snippet"]["title"],
-                "views": int(st.get("viewCount", 0)),
-                "likes": int(st.get("likeCount", 0)),
-                "comments": int(st.get("commentCount", 0)),
-                "tags": v["snippet"].get("tags", []),
-            })
+        for i in range(0, len(vid_ids), 50):
+            chunk_ids = vid_ids[i : i + 50]
+            vids_resp = yt.videos().list(
+                id=",".join(chunk_ids),
+                part="snippet,statistics",
+            ).execute()
 
-        # Rank by views first, then likes
-        video_list.sort(key=lambda x: (x["views"], x["likes"], x["comments"]), reverse=True)
+            for v in vids_resp.get("items", []):
+                st = v.get("statistics", {})
+                vid = v["id"]
+                thumbs = v.get("snippet", {}).get("thumbnails", {})
+                thumb_url = (
+                    thumbs.get("high", {}).get("url")
+                    or thumbs.get("medium", {}).get("url")
+                    or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                )
+                video_list.append({
+                    "id": vid,
+                    "title": v["snippet"]["title"],
+                    "description": v["snippet"].get("description", ""),
+                    "published_at": v["snippet"].get("publishedAt", ""),
+                    "url": f"https://youtube.com/shorts/{vid}",
+                    "thumb_url": thumb_url,
+                    "views": int(st.get("viewCount", 0)),
+                    "likes": int(st.get("likeCount", 0)),
+                    "comments": int(st.get("commentCount", 0)),
+                    "tags": v["snippet"].get("tags", []),
+                })
+
+        # Rank by views first, then likes, then comments, then newest
+        video_list.sort(
+            key=lambda x: (x["views"], x["likes"], x["comments"], x.get("published_at", "")),
+            reverse=True,
+        )
         return video_list
 
     except Exception as e:
         print(f"[Channel Intelligence] Error fetching channel videos: {e}")
         return []
+
+
+def get_channel_shorts_for_promotion(max_videos: int = 250) -> List[Dict]:
+    """Return channel Shorts ranked by (views, likes, comments, latest) for continuous promotion."""
+    return fetch_channel_top_videos(max_videos=max_videos)
+
+
+def get_best_shorts(limit: int = 10, force_refresh: bool = False) -> List[Dict]:
+    """Return top-performing YouTube Shorts ranked by views & likes (uses insights cache or refreshes)."""
+    if not force_refresh and os.path.exists(CACHE_FILE):
+        try:
+            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                cached_vids = data.get("top_videos", [])
+                if cached_vids and (time.time() - data.get("timestamp", 0) < CACHE_TTL_SECONDS):
+                    # Ensure required fields exist even on older cache entries
+                    for v in cached_vids:
+                        v.setdefault("url", f"https://youtube.com/shorts/{v['id']}")
+                        v.setdefault("thumb_url", f"https://i.ytimg.com/vi/{v['id']}/hqdefault.jpg")
+                    if len(cached_vids) >= min(limit, 5):
+                        return cached_vids[:limit]
+        except Exception:
+            pass
+
+    videos = fetch_channel_top_videos(max_videos=150)
+    return videos[:limit]
 
 
 def analyze_channel_success_factors(top_videos: List[Dict]) -> Dict:

@@ -22,6 +22,7 @@ if hasattr(sys.stderr, "reconfigure"):
 import yt_dlp
 from shorts_generator import generate_shorts
 from .youtube_uploader import get_authenticated_service, upload_video, set_thumbnail, post_pinned_comment, generate_engagement_comment
+from .devto_promoter import publish_short_to_devto
 
 
 HISTORY_FILE = os.path.join("data", "history.json") if os.path.exists("data") else "history.json"
@@ -424,34 +425,29 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
             desc_text = data.get("description", original_title)
             debate_q = data.get("debate_question") or "What do you think about this? Drop your thoughts below! 👇"
             
-            # Universal top-trending viral tags & hashtags for Shorts algorithm feed push
-            core_viral_hashtags = [
-                "#Shorts", "#YouTubeShorts", "#Viral", "#ViralShorts",
-                "#Trending", "#TrendingShorts", "#ShortsFeed", "#FYP",
-                "#ForYou", "#Explore", "#ExplorePage", "#ViralVideo",
-                "#BreakingNews", "#LatestNews", "#TrendingNow"
-            ]
+            # Focused high-signal viral hashtags (YouTube ignores >15 hashtags; 6-10 focused tags perform best)
+            core_viral_hashtags = ["#Shorts", "#YouTubeShorts"]
             
-            # Niche-specific viral hashtags based on content
+            # Niche-specific viral hashtags based on content (prioritized FIRST for Shorts Feed classification)
             content_lower = (content_text + " " + original_title).lower()
             niche_hashtags = []
-            if any(k in content_lower for k in ["india", "modi", "bharat", "geopolitics", "defence", "border", "navy", "iaf", "army", "deal"]):
-                niche_hashtags.extend(["#India", "#IndianGeopolitics", "#Bharat", "#DefenceNews", "#IndianArmy", "#Geopolitics", "#WorldAffairs", "#IndiaNews", "#Breaking"])
-            if any(k in content_lower for k in ["crypto", "blockchain", "bitcoin", "btc", "web3", "defi", "cbdc"]):
-                niche_hashtags.extend(["#Crypto", "#Blockchain", "#Web3", "#CryptoNews", "#FutureOfMoney", "#DeFi", "#FinTech"])
+            if any(k in content_lower for k in ["india", "modi", "bharat", "geopolitics", "defence", "border", "navy", "iaf", "army", "deal", "iran", "war", "missile"]):
+                niche_hashtags.extend(["#India", "#Geopolitics", "#DefenceNews", "#WorldAffairs", "#IndiaNews"])
+            if any(k in content_lower for k in ["crypto", "blockchain", "bitcoin", "btc", "web3", "defi", "cbdc", "ethereum", "ledger"]):
+                niche_hashtags.extend(["#Crypto", "#Blockchain", "#Web3", "#CyberSecurity", "#FinTech"])
             if any(k in content_lower for k in ["bgmi", "pubg", "jonathan", "mortal", "scout", "dynamo", "clutch", "shayari"]):
-                niche_hashtags.extend(["#BGMI", "#BGMIShorts", "#BGMIShayari", "#JonathanGaming", "#Mortal", "#Scout", "#DynamoGaming", "#BGMIClutch", "#PUBGIndia"])
-            if any(k in content_lower for k in ["gta", "gta 6", "rockstar", "game", "gaming", "vice city"]):
-                niche_hashtags.extend(["#GTA6", "#GTA6Trailer", "#GTA6Gameplay", "#GamingShorts", "#RockstarGames", "#ViceCity"])
-            if any(k in content_lower for k in ["ai", "artificial intelligence", "robot", "robotics", "tech", "coding", "neuralink"]):
-                niche_hashtags.extend(["#AI", "#ArtificialIntelligence", "#TechShorts", "#FutureTech", "#HumanoidRobot", "#TechNews", "#Technology"])
-            if any(k in content_lower for k in ["isro", "space", "nasa", "black hole", "universe", "moon"]):
-                niche_hashtags.extend(["#Space", "#ISRO", "#NASA", "#BlackHole", "#Astronomy", "#ScienceFacts", "#Universe"])
+                niche_hashtags.extend(["#BGMI", "#BGMIShorts", "#GamingShorts"])
+            if any(k in content_lower for k in ["gta", "gta 6", "rockstar", "game", "gaming", "vice city", "unreal"]):
+                niche_hashtags.extend(["#GTA6", "#UnrealEngine5", "#GamingShorts", "#NextGenGaming"])
+            if any(k in content_lower for k in ["ai", "artificial intelligence", "robot", "robotics", "tech", "coding", "neuralink", "agi", "deepseek", "drone", "prosthetic"]):
+                niche_hashtags.extend(["#AI", "#ArtificialIntelligence", "#FutureTech", "#Robotics", "#TechNews"])
+            if any(k in content_lower for k in ["isro", "space", "nasa", "black hole", "universe", "moon", "quantum", "multiverse", "physics", "webb"]):
+                niche_hashtags.extend(["#Space", "#ISRO", "#QuantumPhysics", "#ScienceFacts", "#Universe"])
             if is_hindi:
-                niche_hashtags.extend(["#Hindi", "#ShortsHindi", "#HindiFacts", "#DesiTech", "#HindiNews"])
+                niche_hashtags.extend(["#Hindi", "#ShortsHindi", "#HindiFacts"])
 
-            # Clean and combine all hashtags ensuring no duplicates
-            all_raw = core_viral_hashtags + niche_hashtags + [h if h.startswith("#") else f"#{h}" for h in ai_hashtags]
+            # Clean and combine niche hashtags first + AI hashtags + core Shorts tags (cap at 10)
+            all_raw = niche_hashtags + [h if h.startswith("#") else f"#{h}" for h in ai_hashtags] + core_viral_hashtags
             clean_hashtags = []
             seen = set()
             for h in all_raw:
@@ -460,20 +456,23 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
                     seen.add(formatted.lower())
                     clean_hashtags.append(formatted)
 
-            # Blend in live YouTube trending searches into the tags
+            # Blend niche tags + live YouTube trending searches first
             combined_tags = list(dict.fromkeys(
-                tags + live_trending_searches + [
-                    "Shorts", "Viral", "Trending", "YouTube Shorts", "Shorts Feed",
-                    "Trending Shorts", "Viral Shorts", "Explore Page", "FYP", "Breaking News"
-                ]
-            ))[:25]
+                [h.lstrip("#") for h in niche_hashtags]
+                + tags
+                + live_trending_searches
+                + ["Shorts", "YouTube Shorts"]
+            ))[:20]
             
-            # High-CTR title with viral trigger tags to force Shorts Feed entry
+            # High-CTR curiosity title without repetitive cookie-cutter emoji spam
             if is_short:
-                title_base = title.replace("#Shorts", "").replace("#shorts", "").strip()
-                if len(title_base) > 60:
-                    title_base = title_base[:57] + "..."
-                final_title = f"{title_base} 😱 #Shorts #Viral"
+                title_base = title.replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
+                if len(title_base) > 68:
+                    title_base = title_base[:65] + "..."
+                hook_emojis = ["🤯", "🚨", "⚡", "🚀", "👀"]
+                has_emoji = any(e in title_base for e in hook_emojis + ["😱", "🔥"])
+                chosen_emoji = "" if has_emoji else f" {hook_emojis[clip_index % len(hook_emojis)]}"
+                final_title = f"{title_base}{chosen_emoji} #Shorts"
             else:
                 final_title = f"{title[:78]} | Full Episode"
 
@@ -482,9 +481,10 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
                 f"🔥 QUESTION FOR YOU:\n"
                 f"{debate_q}\n"
                 f"Drop your answer in the comments below! 👇\n\n"
-                f"🔍 Trending Topics Covered: {', '.join(live_trending_searches[:5])}\n\n"
-                f"🚨 Subscribe to @ByteWaveAI for daily breaking geopolitics, AI & future tech! 🚀\n\n"
-                f"{' '.join(clean_hashtags[:28])}"
+                f"🔍 Topics Covered: {', '.join(live_trending_searches[:4])}\n\n"
+                f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum, Space & Geopolitics Shorts! 🚀\n"
+                f"👉 https://www.youtube.com/@ByteWaveDaily\n\n"
+                f"{' '.join(clean_hashtags[:10])}"
             )
             return {
                 "title": final_title[:95],
@@ -542,7 +542,8 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
 
     full_desc = (
         f"{original_title}\n\n"
-        f"🚨 Subscribe to @ByteWaveAI for daily mind-bending breakthroughs & podcasts! 🚀\n"
+        f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum & Future Tech Shorts! 🚀\n"
+        f"👉 https://www.youtube.com/@ByteWaveDaily\n"
         f"Drop your comments and perspective below 👇\n\n"
         f"{' '.join(clean_hashtags[:18])}"
     )
@@ -581,13 +582,13 @@ def run_pipeline(
     print(f"URL: {chosen_video['url']} (Length: {chosen_video['duration']//60}m {chosen_video['duration']%60}s)")
 
     # 2. Generate Shorts
-    print(f"\n[Processing] Extracting top {num_clips} Shorts using mode='{mode}' at 720p HD...")
+    print(f"\n[Processing] Extracting top {num_clips} Shorts using mode='{mode}' at 1080p Full HD...")
     try:
         result = generate_shorts(
             youtube_url=chosen_video["url"],
             num_clips=num_clips,
             aspect_ratio="9:16",
-            download_format="720",
+            download_format="1080",
             mode=mode,
         )
     except Exception as e:
@@ -646,6 +647,17 @@ def run_pipeline(
                     privacy_status=privacy_status,
                 )
                 print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
+                
+                # Auto-publish SEO article on Dev.to with embedded Short
+                try:
+                    publish_short_to_devto(
+                        video_id=video_id,
+                        title=short_meta["title"],
+                        description=short_meta["description"],
+                        tags=short_meta["tags"],
+                    )
+                except Exception:
+                    pass
                 
                 # Apply custom thumbnail
                 if os.path.exists(short_thumb_path):

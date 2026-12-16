@@ -24,11 +24,13 @@ def _import_ytdlp():
 
 
 def _format_for(fmt: str) -> str:
-    """Format selector that gets maximum quality with robust fallback to prevent 503 / format errors."""
+    """Format selector that prioritizes 1080p+ Full HD quality with robust fallback."""
     return (
+        "bestvideo[height>=1080][ext=mp4]+bestaudio[ext=m4a]/"
+        "bestvideo[height>=1080]+bestaudio/"
         "bestvideo[ext=mp4]+bestaudio[ext=m4a]/"
         "bestvideo+bestaudio/"
-        "bestvideo*+bestaudio/best/"
+        "bestvideo*+bestaudio/"
         "best"
     )
 
@@ -128,9 +130,21 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
         },
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        info = ydl.extract_info(video_url, download=True)
-        path = ydl.prepare_filename(info)
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(video_url, download=True)
+            path = ydl.prepare_filename(info)
+    except Exception as e:
+        if "Requested format is not available" in str(e) or "format" in str(e).lower():
+            print("[download/local] Retrying with universal format fallback...", flush=True)
+            fallback_opts = dict(ydl_opts)
+            fallback_opts["format"] = "bestvideo*+bestaudio/best"
+            fallback_opts.pop("extractor_args", None)
+            with yt_dlp.YoutubeDL(fallback_opts) as ydl:
+                info = ydl.extract_info(video_url, download=True)
+                path = ydl.prepare_filename(info)
+        else:
+            raise
         # merge_output_format may rename the extension after merge
         if not os.path.exists(path):
             stem, _ = os.path.splitext(path)
