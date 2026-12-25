@@ -5,14 +5,14 @@
     "channel_url": "https://www.youtube.com/@ByteWaveDaily",
     "website_url": "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/",
     "subscribers": 94,
-    "total_views": 3568,
+    "total_views": 3594,
     "video_count": 1457,
-    "updated_at": "2026-12-16 22:13 IST"
+    "updated_at": "2026-12-17 17:27 IST"
   },
   "category_counts": {
     "Space & Quantum": 10,
-    "Geopolitics & Defense": 35,
-    "AI & Robotics": 69,
+    "Geopolitics & Defense": 36,
+    "AI & Robotics": 68,
     "Web3 & Cyber": 5,
     "Gaming & 3D Tech": 1
   },
@@ -66,7 +66,7 @@
       "url": "https://youtube.com/shorts/HFzGc6pBMO4",
       "embed_url": "https://www.youtube.com/embed/HFzGc6pBMO4",
       "thumb_url": "https://i.ytimg.com/vi/HFzGc6pBMO4/hqdefault.jpg",
-      "views": 21,
+      "views": 22,
       "likes": 1,
       "comments": 1,
       "published_at": "2026-11-29T11:22:32Z",
@@ -314,6 +314,29 @@
       ]
     },
     {
+      "id": "OoYpplA_k4I",
+      "title": "How Is This GPU Physics Running in Real-Time? 😱",
+      "url": "https://youtube.com/shorts/OoYpplA_k4I",
+      "embed_url": "https://www.youtube.com/embed/OoYpplA_k4I",
+      "thumb_url": "https://i.ytimg.com/vi/OoYpplA_k4I/hqdefault.jpg",
+      "views": 9,
+      "likes": 0,
+      "comments": 1,
+      "published_at": "2026-11-29T11:20:49Z",
+      "is_latest": false,
+      "category": "Space & Quantum",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
       "id": "PghpR6FM-BA",
       "title": "Non-Alignment vs Strategic Autonomy: What Changed? 😱",
       "url": "https://youtube.com/shorts/PghpR6FM-BA",
@@ -394,29 +417,6 @@
       "published_at": "2026-11-29T11:35:09Z",
       "is_latest": false,
       "category": "AI & Robotics",
-      "tags": [
-        "Breaking News",
-        "Explore Page",
-        "FYP",
-        "Shorts",
-        "Shorts Feed",
-        "Trending",
-        "Trending Shorts",
-        "Viral"
-      ]
-    },
-    {
-      "id": "OoYpplA_k4I",
-      "title": "How Is This GPU Physics Running in Real-Time? 😱",
-      "url": "https://youtube.com/shorts/OoYpplA_k4I",
-      "embed_url": "https://www.youtube.com/embed/OoYpplA_k4I",
-      "thumb_url": "https://i.ytimg.com/vi/OoYpplA_k4I/hqdefault.jpg",
-      "views": 8,
-      "likes": 0,
-      "comments": 1,
-      "published_at": "2026-11-29T11:20:49Z",
-      "is_latest": false,
-      "category": "Space & Quantum",
       "tags": [
         "Breaking News",
         "Explore Page",
@@ -1372,6 +1372,29 @@
       ]
     },
     {
+      "id": "pdAmBewDkH4",
+      "title": "How Does CRISPR Snipping Actually Work? 😱",
+      "url": "https://youtube.com/shorts/pdAmBewDkH4",
+      "embed_url": "https://www.youtube.com/embed/pdAmBewDkH4",
+      "thumb_url": "https://i.ytimg.com/vi/pdAmBewDkH4/hqdefault.jpg",
+      "views": 3,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-16T16:15:15Z",
+      "is_latest": false,
+      "category": "AI & Robotics",
+      "tags": [
+        "Breaking News",
+        "Explore Page",
+        "FYP",
+        "Shorts",
+        "Shorts Feed",
+        "Trending",
+        "Trending Shorts",
+        "Viral"
+      ]
+    },
+    {
       "id": "sGAx4NBuAz0",
       "title": "Is This Transparent Camera The Ultimate 2026 Gadget? 😱",
       "url": "https://youtube.com/shorts/sGAx4NBuAz0",
@@ -1395,58 +1418,12 @@
       ]
     },
     {
-      "id": "L7M5oSsRCp4",
-      "title": "Why Experienced Devs Face No Gap? 😱",
-      "url": "https://youtube.com/shorts/L7M5oSsRCp4",
-      "embed_url": "https://www.youtube.com/embed/L7M5oSsRCp4",
-      "thumb_url": "https://i.ytimg.com/vi/L7M5oSsRCp4/hqdefault.jpg",
-      "views": 3,
-      "likes": 1,
-      "comments": 1,
-      "published_at": "2026-12-02T08:00:36Z",
-      "is_latest": false,
-      "category": "AI & Robotics",
-      "tags": [
-        "Breaking News",
-        "Explore Page",
-        "FYP",
-        "Shorts",
-        "Shorts Feed",
-        "Trending",
-        "Trending Shorts",
-        "Viral"
-      ]
-    },
-    {
-      "id": "pdAmBewDkH4",
-      "title": "How Does CRISPR Snipping Actually Work? 😱",
-      "url": "https://youtube.com/shorts/pdAmBewDkH4",
-      "embed_url": "https://www.youtube.com/embed/pdAmBewDkH4",
-      "thumb_url": "https://i.ytimg.com/vi/pdAmBewDkH4/hqdefault.jpg",
-      "views": 0,
-      "likes": 0,
-      "comments": 1,
-      "published_at": "2026-12-16T16:15:15Z",
-      "is_latest": true,
-      "category": "AI & Robotics",
-      "tags": [
-        "Breaking News",
-        "Explore Page",
-        "FYP",
-        "Shorts",
-        "Shorts Feed",
-        "Trending",
-        "Trending Shorts",
-        "Viral"
-      ]
-    },
-    {
       "id": "3LzxwD9rU2k",
       "title": "The Most Powerful Biotech Breakthrough Ever? 😱",
       "url": "https://youtube.com/shorts/3LzxwD9rU2k",
       "embed_url": "https://www.youtube.com/embed/3LzxwD9rU2k",
       "thumb_url": "https://i.ytimg.com/vi/3LzxwD9rU2k/hqdefault.jpg",
-      "views": 0,
+      "views": 1,
       "likes": 0,
       "comments": 1,
       "published_at": "2026-12-16T16:15:04Z",
@@ -1469,7 +1446,7 @@
       "url": "https://youtube.com/shorts/AiK7dLXQGjY",
       "embed_url": "https://www.youtube.com/embed/AiK7dLXQGjY",
       "thumb_url": "https://i.ytimg.com/vi/AiK7dLXQGjY/hqdefault.jpg",
-      "views": 0,
+      "views": 1,
       "likes": 0,
       "comments": 1,
       "published_at": "2026-12-16T16:14:41Z",
@@ -1538,7 +1515,7 @@
       "url": "https://youtube.com/shorts/L2FFdpE-E_s",
       "embed_url": "https://www.youtube.com/embed/L2FFdpE-E_s",
       "thumb_url": "https://i.ytimg.com/vi/L2FFdpE-E_s/hqdefault.jpg",
-      "views": 0,
+      "views": 1,
       "likes": 0,
       "comments": 1,
       "published_at": "2026-12-16T15:53:04Z",
@@ -1745,7 +1722,7 @@
       "url": "https://youtube.com/shorts/RwHc1BAVhMQ",
       "embed_url": "https://www.youtube.com/embed/RwHc1BAVhMQ",
       "thumb_url": "https://i.ytimg.com/vi/RwHc1BAVhMQ/hqdefault.jpg",
-      "views": 1,
+      "views": 2,
       "likes": 0,
       "comments": 1,
       "published_at": "2026-12-15T04:58:41Z",
@@ -2795,6 +2772,29 @@
         "Trending",
         "Trending Shorts",
         "Viral"
+      ]
+    },
+    {
+      "id": "9SzqIGLD0lo",
+      "title": "Why Does A Strong Rupee Destroy Exporters? 😱",
+      "url": "https://youtube.com/shorts/9SzqIGLD0lo",
+      "embed_url": "https://www.youtube.com/embed/9SzqIGLD0lo",
+      "thumb_url": "https://i.ytimg.com/vi/9SzqIGLD0lo/hqdefault.jpg",
+      "views": 2,
+      "likes": 1,
+      "comments": 1,
+      "published_at": "2026-12-10T08:06:43Z",
+      "is_latest": true,
+      "category": "Geopolitics & Defense",
+      "tags": [
+        "Breaking News",
+        "Currency appreciation effects",
+        "Explore Page",
+        "Exporters vs strong currency",
+        "FPI inflows India",
+        "FYP",
+        "Falling oil prices impact",
+        "Indian Rupee vs Dollar"
       ]
     }
   ]

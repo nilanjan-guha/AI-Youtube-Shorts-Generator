@@ -64,26 +64,17 @@ def fetch_live_trending_topic() -> str:
 
 
 def pick_viral_topic() -> str:
-    """Dynamically picks or discovers viral search keywords for YouTube.
-    
-    Combines:
-    1. Real-time Breaking Geopolitical & India Future News Scanner (highest priority)
-    2. Channel Intelligence Scanner (learns from your most viewed & liked videos)
-    3. Real-time Live YouTube Search Trend Scanners (from dynamic seeds)
-    4. Dynamic AI Generation with Gemini (creative viral angles)
-    5. Direct selection from viral_topics.json (460+ pure keywords)
-    """
-    # 1. 40% priority: Real-time Breaking Indian Geopolitics, Defence Deals & Future Tech News
-    if random.random() < 0.40:
-        try:
-            news_query = discover_news_informed_query()
-            if news_query:
-                return news_query
-        except Exception as e:
-            print(f" -> [News Scanner Note]: {e}")
+    """Dynamically picks topics strictly focused on the channel's winning niche:
+    AI, Robotics, Bionic Tech, Autonomous Drones, Defense Tech, and Game-Engine Physics.
 
-    # 2. 30% chance: Model after your channel's top performing videos (most views & likes)
-    if random.random() < 0.35:
+    Priority order:
+    1. Channel Intelligence Scanner (always scans recent top-viewed videos first)
+    2. Live YouTube Search Autocomplete Trends seeded from curated tight-niche topics
+    3. Gemini AI Trend Engine restricted to the winning niche
+    4. Curated tight-niche viral_topics.json pool
+    """
+    # 1. 55% priority: ALWAYS learn from your recent most-viewed & liked videos
+    if random.random() < 0.55:
         try:
             channel_topic = pick_channel_informed_topic()
             if channel_topic:
@@ -91,48 +82,44 @@ def pick_viral_topic() -> str:
         except Exception as e:
             print(f" -> [Channel Scanner Note]: {e}")
 
-    # 2. 30% chance: Discover live trending YouTube search queries happening right now
-    if random.random() < 0.50:
+    # 2. 20% chance: Live YouTube search trends from curated tight-niche seeds
+    if random.random() < 0.45:
         live_query = fetch_live_trending_topic()
         if live_query:
             return live_query
 
-    # 3. Dynamic AI Generation with Gemini (creative viral angles)
+    # 3. Dynamic AI Generation with Gemini (strictly AI / Robotics / Defense Tech / GPU Physics)
     api_key = os.getenv("GEMINI_API_KEY")
-    if api_key and random.random() < 0.50:
+    if api_key and random.random() < 0.60:
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
             angle = random.choice([
-                "future tech breakthroughs, technological singularity, or future technology 2026",
-                "humanoid robots, tesla optimus, boston dynamics atlas, or autonomous robotics",
-                "artificial intelligence breakthroughs, deepseek vs openai, or autonomous ai agents",
-                "quantum computing breakthroughs, quantum supremacy, or superconductor physics",
-                "neuralink brain chip, brain computer interfaces, or bionic cybernetics",
-                "shocking space discoveries, james webb telescope, black holes, or cosmic mysteries",
-                "universe physics, multiverse theory, dark matter, or time travel paradoxes",
-                "spacex starship mars mission, isro space missions, or deep space exploration",
-                "next-gen game engine engineering, unreal engine 5 graphics tech, or ray tracing physics",
-                "future of cryptocurrency and blockchain technology, how governments try to block or regulate crypto, decentralization vs CBDC, and zero knowledge cryptography",
-                "crypto security, quantum computing threats to blockchain, self-custody cold wallets, and AI autonomous cryptocurrency economy"
+                "humanoid robots, tesla optimus, boston dynamics atlas, or agile robotic arms",
+                "bionic prosthetic arms, brain-computer interfaces, neuralink, or exoskeleton suits",
+                "autonomous drone swarms, electronic warfare jamming, or AI defense drones",
+                "stealth fighter tech, hypersonic defense systems, or military robotics engineering",
+                "autonomous AI agents, deepseek, multimodal vision AI, or edge AI chips",
+                "unreal engine 5 physics, real-time GPU simulation, neural NPCs, or custom game engines",
             ])
             prompt = (
-                f"Give 1 short 2 to 4 word YouTube search keyword to find trending videos about: {angle}.\n"
-                f"Do not write sentences. Do not use individual cryptocurrency shilling names or meme coin hype; focus on broad concepts like 'future of crypto', 'crypto regulation', 'blockchain technology', 'cbdc privacy', 'smart contracts', 'zero knowledge proofs'.\n"
+                f"Give 1 short 2 to 5 word YouTube search keyword to find high-view videos about: {angle}.\n"
+                f"Do NOT output crypto, wallet, BGMI, motivational podcast, or general politics topics.\n"
                 f"Output ONLY the short keyword phrase, nothing else."
             )
-            resp = client.models.generate_content(
-                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash"),
-                contents=prompt
-            )
-            query = resp.text.strip().replace('"', '').replace("'", "")
-            if query and 3 < len(query) < 50:
-                print(f" -> [AI Trend Engine] Dynamically generated viral keyword: '{query}'")
-                return query
+            for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", os.getenv("GEMINI_MODEL", "gemini-3.5-flash")):
+                try:
+                    resp = client.models.generate_content(model=model_name, contents=prompt)
+                    query = (resp.text or "").strip().replace('"', '').replace("'", "")
+                    if query and 3 < len(query) < 55:
+                        print(f" -> [AI Trend Engine] Dynamically generated niche keyword: '{query}'")
+                        return query
+                except Exception:
+                    continue
         except Exception:
             pass
 
-    # 3. Pick directly from the 320+ creator-free keywords pool in viral_topics.json
+    # 4. Pick directly from curated tight-niche viral_topics.json
     keywords = load_all_topics()
     return random.choice(keywords)
 
@@ -202,8 +189,8 @@ def run_continuous_autopilot(
             err_msg = str(e)
             print(f"\n[Warning] Cycle encountered an issue: {err_msg}")
             if "upload quota exceeded" in err_msg.lower() or "uploadlimitexceeded" in err_msg.lower():
-                print("\n💤 YouTube daily upload limit reached (10,000 units/day).")
-                print("Sleeping for 1 hour before checking if quota has reset. (Press Ctrl+C to stop)...")
+                print("\n💤 YouTube daily upload limit reached (rolling 24h channel cap or API quota).")
+                print("Sleeping for 1 hour before checking if limit has reset. (Press Ctrl+C to stop)...")
                 time.sleep(3600)
             else:
                 print(f"Retrying next topic in {delay_seconds} seconds...")

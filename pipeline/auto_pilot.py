@@ -26,6 +26,95 @@ from .devto_promoter import publish_short_to_devto
 
 
 HISTORY_FILE = os.path.join("data", "history.json") if os.path.exists("data") else "history.json"
+UPLOADED_TITLES_FILE = os.path.join("data", "uploaded_titles.json") if os.path.exists("data") else "uploaded_titles.json"
+
+_BANNED_GENERIC_TITLES = {
+    "mind blowing discovery",
+    "mind blowing discoveries",
+    "are these mind blowing discoveries real",
+    "are these mind blowing discoveries actually real",
+    "what are they hiding from us",
+    "untitled highlight",
+    "viral bytewave short",
+    "viral video",
+}
+
+
+def _normalize_title(title: str) -> str:
+    """Normalize a YouTube title so emoji/hashtag variants of the same title match identically."""
+    import re
+    t = (title or "").lower()
+    t = re.sub(r"https?://\S+", "", t)
+    t = re.sub(r"#\w+", "", t)
+    t = re.sub(r"[^a-z0-9\u0900-\u097f\s]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
+def _is_generic_or_duplicate_title(title: str, seen_titles: set) -> bool:
+    """Return True if title is empty, too short, generic boilerplate, or already uploaded."""
+    import re
+    norm = _normalize_title(title)
+    if not norm or len(norm) < 12:
+        return True
+    if norm in _BANNED_GENERIC_TITLES or norm in seen_titles:
+        return True
+    if re.fullmatch(r"part \d+", norm) or re.fullmatch(r"viral bytewave short.*", norm):
+        return True
+    if any(b in norm for b in ("are these mind blowing discoveries", "mind blowing discovery", "untitled highlight")):
+        return True
+    return False
+
+
+def _load_uploaded_titles(youtube=None) -> set:
+    """Load persisted normalized titles and merge recent titles from the live YouTube channel."""
+    import json
+    titles = set()
+    if os.path.exists(UPLOADED_TITLES_FILE):
+        try:
+            with open(UPLOADED_TITLES_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list):
+                    titles.update(_normalize_title(x) for x in data if x)
+        except Exception:
+            pass
+    if youtube:
+        try:
+            ch = youtube.channels().list(part="contentDetails", mine=True).execute()
+            if ch.get("items"):
+                up = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+                pl = youtube.playlistItems().list(playlistId=up, part="snippet", maxResults=50).execute()
+                for item in pl.get("items", []):
+                    norm = _normalize_title(item.get("snippet", {}).get("title", ""))
+                    if norm:
+                        titles.add(norm)
+        except Exception as e:
+            print(f"[Title Guard] Could not sync live channel titles: {e}")
+    return titles
+
+
+def _save_uploaded_title(title: str, seen_titles: set):
+    """Persist a newly uploaded normalized title so it is never re-uploaded."""
+    import json
+    norm = _normalize_title(title)
+    if not norm:
+        return
+    seen_titles.add(norm)
+    try:
+        os.makedirs(os.path.dirname(UPLOADED_TITLES_FILE), exist_ok=True)
+        with open(UPLOADED_TITLES_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(seen_titles), f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"[Title Guard] Could not persist uploaded title: {e}")
+
+
+def _detect_clip_language(text: str, transcript_lang: str = "en") -> str:
+    """Return 'hi' if Hindi/Devanagari is detected, else 'en' (or Whisper's ISO code if en/hi)."""
+    if any("\u0900" <= ch <= "\u097f" for ch in (text or "")):
+        return "hi"
+    if str(transcript_lang or "").lower().startswith("hi"):
+        return "hi"
+    return "en"
 
 
 def get_used_video_ids() -> set:
@@ -47,25 +136,20 @@ def save_used_video_id(video_id: str):
         json.dump(list(used), f, indent=2)
 
 
-# Guaranteed fallback queries when primary search returns zero results
+# Guaranteed tight-niche fallback queries (AI / Robotics / Defense Tech / Game-Engine Physics)
 _FALLBACK_QUERIES = [
-    "ranveer allahbadia podcast hindi latest",
-    "prakhar ke pravachan latest episode",
-    "dhruv rathee analysis latest",
-    "ISRO space mission latest update hindi",
-    "artificial intelligence future explained hindi",
-    "Raj Shamani podcast motivational",
-    "TRS Hindi podcast latest",
-    "facttechz amazing facts hindi",
-    "getsetfly science latest",
-    "think school business case study",
-    "nitish rajput geopolitics latest",
-    "Dostcast podcast latest",
-    "sandeep maheshwari latest motivational",
-    "Elon Musk AI robotics latest interview",
-    "Sam Altman OpenAI future interview",
-    "black hole mystery James Webb",
-    "quantum computing explained future",
+    "bionic prosthetic arm mind control robotics",
+    "autonomous drone swarm electronic warfare",
+    "boston dynamics atlas humanoid robot demo",
+    "tesla optimus humanoid robot factory",
+    "unreal engine 5 real time physics engine",
+    "gpu physics simulation programming demo",
+    "stealth fighter jet radar jamming defense",
+    "counter drone laser defense technology",
+    "quadruped robot dog military autonomous",
+    "neuralink brain computer interface demo",
+    "exoskeleton suit strength robotics test",
+    "ai autonomous coding agent breakthrough",
 ]
 
 
@@ -254,6 +338,16 @@ def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status:
                 pass
         return
 
+    seen_titles = _load_uploaded_titles(youtube)
+    srt_files = sorted(glob.glob(os.path.join(output_dir, "source_*.srt")))
+    srt_context = ""
+    if srt_files:
+        try:
+            with open(srt_files[0], "r", encoding="utf-8", errors="ignore") as f:
+                srt_context = f.read(1200)
+        except Exception:
+            srt_context = ""
+
     for idx, clip_path in enumerate(leftover_shorts, 1):
         if not os.path.exists(clip_path) or os.path.getsize(clip_path) == 0:
             try:
@@ -264,17 +358,37 @@ def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status:
             continue
 
         filename = os.path.basename(clip_path)
-        # Attempt to find corresponding thumbnail or matching number
         num_str = "".join([c for c in filename if c.isdigit()]) or f"{idx:02d}"
         thumb_candidate = os.path.join(output_dir, f"thumb_short_{num_str}.jpg")
 
+        # Require real context from SRT if available; never invent a generic hardcoded title
+        leftover_ctx = srt_context.strip() if srt_context.strip() else ""
+        if not leftover_ctx:
+            print(f" -> [Leftover Skip] '{filename}' has no transcript metadata; skipping to avoid generic duplicate title.")
+            try:
+                os.remove(clip_path)
+            except Exception:
+                pass
+            continue
+
         meta = generate_dynamic_metadata(
-            content_text=f"Viral ByteWave Short {filename}",
-            original_title="Mind-Blowing Discovery 🤯",
+            content_text=f"Clip {num_str} excerpt: {leftover_ctx[:500]}",
+            original_title=leftover_ctx[:65],
             is_short=True,
+            clip_index=idx,
+            seen_titles=seen_titles,
         )
 
-        print(f"\n[Upload Leftover] Uploading {filename} (#{idx}/{len(leftover_shorts)}) to YouTube: '{meta['title']}'...")
+        if _is_generic_or_duplicate_title(meta["title"], seen_titles):
+            print(f" -> [Title Guard] Rejected generic/duplicate leftover title: '{meta['title']}'. Removing '{filename}'.")
+            try:
+                os.remove(clip_path)
+            except Exception:
+                pass
+            continue
+
+        clip_lang = _detect_clip_language(leftover_ctx + " " + meta["title"])
+        print(f"\n[Upload Leftover] Uploading {filename} (#{idx}/{len(leftover_shorts)}, lang={clip_lang}) to YouTube: '{meta['title']}'...")
         try:
             video_id = upload_video(
                 youtube,
@@ -283,7 +397,9 @@ def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status:
                 description=meta["description"],
                 tags=meta["tags"],
                 privacy_status=privacy_status,
+                language=clip_lang,
             )
+            _save_uploaded_title(meta["title"], seen_titles)
             print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
 
             if os.path.exists(thumb_candidate):
@@ -351,15 +467,17 @@ def fetch_trending_search_queries(seed_text: str, max_results: int = 8) -> List[
     return suggestions
 
 
-def generate_dynamic_metadata(content_text: str, original_title: str, is_short: bool = True, clip_index: int = 1) -> Dict:
-    """Dynamically generate high-CTR viral title, tags, and description using Gemini AI,
-    real-time YouTube Search Auto-Complete Trends, and High-Traffic Question Hooks.
-    
-    Combines:
-    1. Real-time YouTube live search query data (what users are actively typing)
-    2. High-traffic question formats ("Why...", "How...", "What happens if...")
-    3. Gemini AI SEO optimization tailored to the video's actual speech
+def generate_dynamic_metadata(
+    content_text: str,
+    original_title: str,
+    is_short: bool = True,
+    clip_index: int = 1,
+    seen_titles: Optional[set] = None,
+) -> Dict:
+    """Dynamically generate unique high-CTR viral title, tags, and description using Gemini AI,
+    real-time YouTube Search Auto-Complete Trends, and strict duplicate/generic title rejection.
     """
+    seen_titles = seen_titles or set()
     is_hindi = any('\u0900' <= char <= '\u097f' for char in (content_text + original_title))
     
     # 1. Fetch live YouTube search suggestions for this topic
@@ -382,8 +500,8 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
                 f"Goal: Generate a high-CTR, algorithm-favored viral title and SEO metadata.\n\n"
                 f"CRITICAL REQUIREMENT:\n"
                 f"- This is Clip #{clip_index} from this video session.\n"
-                f"- You MUST make this title completely unique and specifically tailored to this clip's specific dialogue/hook.\n"
-                f"- NEVER repeat generic titles like 'Are These Mind Blowing Discoveries Real?'.\n\n"
+                f"- You MUST make this title completely unique and name the SPECIFIC technology, machine, number, or claim from the clip hook.\n"
+                f"- Never use vague filler or clickbait templates lacking concrete nouns from the clip.\n\n"
                 f"Video Context / Hook: {content_text[:600]}\n"
                 f"Original Title: {original_title}\n"
                 f"Is Short format: {is_short}\n"
@@ -420,6 +538,8 @@ def generate_dynamic_metadata(content_text: str, original_title: str, is_short: 
             data = json_lib.loads(resp.text)
             
             title = data.get("title", original_title)
+            if _is_generic_or_duplicate_title(title, seen_titles):
+                title = original_title
             tags = data.get("tags", [])
             ai_hashtags = data.get("hashtags", [])
             desc_text = data.get("description", original_title)
@@ -599,7 +719,8 @@ def run_pipeline(
 
     shorts = result.get("shorts", [])
     source_video_path = result.get("source_video_url", "")
-    print(f"\n[Success] Generated {len(shorts)} shorts!")
+    transcript_lang = (result.get("transcript") or {}).get("language", "en")
+    print(f"\n[Success] Generated {len(shorts)} shorts! (detected language={transcript_lang})")
 
     # 3. Authenticate & Upload
     print("\n[Upload] Connecting to YouTube Channel...")
@@ -610,6 +731,7 @@ def run_pipeline(
     if not youtube:
         print("[Warning] YouTube service authentication not complete. Skipping upload.")
     else:
+        seen_titles = _load_uploaded_titles(youtube)
         # Full long video upload DISABLED to prevent copyright strikes!
         # ONLY 100% transformational 9:16 vertical Shorts are uploaded.
 
@@ -620,17 +742,30 @@ def run_pipeline(
                 print(f" -> Short #{idx} file not found on disk, skipping.")
                 continue
 
-            hook = short.get("hook_sentence") or short.get("title") or chosen_video["title"]
-            clip_label = short.get("title") or f"Part {idx}"
-            base_title = f"{clip_label} - {hook}" if clip_label != hook else hook
+            hook = (short.get("hook_sentence") or "").strip()
+            clip_label = (short.get("title") or "").strip()
+            raw_fallback_title = clip_label or hook or chosen_video["title"]
+            base_title = f"{clip_label} - {hook}" if (clip_label and hook and clip_label != hook) else raw_fallback_title
+            clip_lang = _detect_clip_language(f"{clip_label} {hook}", transcript_lang=transcript_lang)
             
             # Generate 100% dynamic viral title, tags, hashtags tailored to this exact short's content
             short_meta = generate_dynamic_metadata(
                 content_text=f"Clip #{idx}: {hook}. Context: {base_title}. Source: {chosen_video['title']}",
-                original_title=base_title,
+                original_title=raw_fallback_title,
                 is_short=True,
                 clip_index=idx,
+                seen_titles=seen_titles,
             )
+
+            # Hard duplicate/generic title guard: never waste an upload slot on a duplicate!
+            if _is_generic_or_duplicate_title(short_meta["title"], seen_titles):
+                # One safe retry using hook_sentence directly before rejecting
+                if hook and not _is_generic_or_duplicate_title(hook, seen_titles):
+                    emoji_pool = ["🤯", "🚨", "⚡", "🚀", "👀"]
+                    short_meta["title"] = f"{hook[:68].strip()} {emoji_pool[idx % len(emoji_pool)]} #Shorts"
+                else:
+                    print(f"\n[Title Guard] REJECTED Short #{idx} — generic or duplicate title: '{short_meta['title']}'. Skipping upload.")
+                    continue
 
             # Generate individual thumbnail for this short
             short_thumb_path = os.path.join("output", f"thumb_short_{idx:02d}.jpg")
@@ -638,7 +773,7 @@ def run_pipeline(
             if os.path.exists(short_thumb_path):
                 created_thumbnails.append(short_thumb_path)
 
-            print(f"\n[Upload] Uploading Short #{idx} to YouTube: '{short_meta['title']}'...")
+            print(f"\n[Upload] Uploading Short #{idx} (lang={clip_lang}) to YouTube: '{short_meta['title']}'...")
             try:
                 video_id = upload_video(
                     youtube,
@@ -647,7 +782,9 @@ def run_pipeline(
                     description=short_meta["description"],
                     tags=short_meta["tags"],
                     privacy_status=privacy_status,
+                    language=clip_lang,
                 )
+                _save_uploaded_title(short_meta["title"], seen_titles)
                 print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
                 
                 # Auto-publish SEO article on Dev.to with embedded Short
@@ -671,9 +808,11 @@ def run_pipeline(
             except Exception as e:
                 err_str = str(e)
                 print(f" -> Upload failed: {err_str}")
-                # If YouTube 10,000 daily API quota or upload limit reached, stop further attempts in this cycle
-                if "quotaExceeded" in err_str or "rateLimitExceeded" in err_str or "uploadLimitExceeded" in err_str:
-                    print("\n[Quota Alert] YouTube daily upload quota reached. Further uploads paused until daily quota reset.")
+                if "uploadLimitExceeded" in err_str:
+                    print("\n[Upload Limit Alert] YouTube rolling 24h channel upload limit reached. Stopping further uploads until window resets.")
+                    raise RuntimeError("YouTube uploadLimitExceeded (rolling 24h channel cap) reached.")
+                if "quotaExceeded" in err_str or "rateLimitExceeded" in err_str:
+                    print("\n[Quota Alert] YouTube Data API daily quota reached. Further uploads paused until daily quota reset.")
                     raise RuntimeError("YouTube upload quota exceeded for today.")
 
     # 4. Cleanup all files from disk (videos, clips, and generated thumbnails)

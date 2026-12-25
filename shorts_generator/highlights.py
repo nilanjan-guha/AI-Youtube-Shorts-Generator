@@ -48,7 +48,7 @@ Content type: {content_type} | Density: {density}
 Your task: identify the most viral-worthy highlights from the transcript.
 
 Rules:
-- Duration sweet spot: 28-55 seconds. (CRUCIAL for YouTube Shorts algorithm: viewers must be able to loop or finish 100% of the video). Never exceed 58 seconds.
+- Duration sweet spot: 25-45 seconds. (CRUCIAL for YouTube Shorts completion & loop rate). Never exceed 45 seconds.
 - Every highlight must open with an explosive HOOK in the first 2 seconds that makes the viewer stop scrolling.
 - Never cut mid-sentence or mid-thought — each clip must feel complete and self-contained
 - Clips must not overlap significantly with each other
@@ -56,6 +56,7 @@ Rules:
 - {num_clips_instruction}
 - For each highlight, identify the single best "hook_sentence" — the opening line that would make someone stop scrolling
 - Explain in one sentence why this clip is viral ("virality_reason")
+- Every highlight MUST have a specific, unique title based on the exact technology, event, or number in that clip (never generic filler titles).
 
 Respond ONLY with valid JSON (no markdown, no explanation):
 {{"highlights":[{{"title":"string","start_time":float,"end_time":float,"score":int,"hook_sentence":"string","virality_reason":"string"}}]}}"""
@@ -124,8 +125,13 @@ def _coerce_int(value: object, default: int = 0) -> int:
         return default
 
 
+MIN_CLIP_SECONDS = 15.0
+TARGET_MIN_CLIP_SECONDS = 25.0
+MAX_CLIP_SECONDS = 45.0
+
+
 def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
-    """Normalize model output into the expected shape; skip invalid entries."""
+    """Normalize model output into the expected shape, enforcing 25-45s tight Shorts pacing."""
     if not isinstance(raw_highlights, list):
         return []
 
@@ -146,11 +152,24 @@ def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
             if end <= start:
                 continue
 
+        clip_len = end - start
+        # Drop ultra-short fragments that hurt retention BEFORE trying to extend
+        if clip_len < MIN_CLIP_SECONDS:
+            continue
+        # Trim anything longer than 45s to keep Shorts tight and high-retention
+        if clip_len > MAX_CLIP_SECONDS:
+            end = start + MAX_CLIP_SECONDS
+            clip_len = MAX_CLIP_SECONDS
+        # Slightly extend borderline short clips (15-24s) toward 25s if source video allows
+        elif clip_len < TARGET_MIN_CLIP_SECONDS and max_end != float("inf") and (max_end - start) >= TARGET_MIN_CLIP_SECONDS:
+            end = start + TARGET_MIN_CLIP_SECONDS
+            clip_len = TARGET_MIN_CLIP_SECONDS
+
         cleaned.append(
             {
-                "title": str(item.get("title") or "Untitled Highlight").strip(),
-                "start_time": start,
-                "end_time": end,
+                "title": str(item.get("title") or "").strip(),
+                "start_time": round(start, 2),
+                "end_time": round(end, 2),
                 "score": max(0, min(100, _coerce_int(item.get("score"), default=0))),
                 "hook_sentence": str(item.get("hook_sentence") or "").strip(),
                 "virality_reason": str(item.get("virality_reason") or "").strip(),

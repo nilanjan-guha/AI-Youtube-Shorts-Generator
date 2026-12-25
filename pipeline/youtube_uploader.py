@@ -61,17 +61,21 @@ def upload_video(
     tags: Optional[List[str]] = None,
     category_id: str = "22",
     privacy_status: str = "private",
+    language: str = "en",
 ) -> str:
-    """Upload an MP4 video file to YouTube channel."""
+    """Upload an MP4 video file to YouTube channel with matched audio/metadata language."""
     tags = tags or ["Shorts"]
+    clean_lang = str(language or "en").lower().strip()[:2]
+    if clean_lang not in ("en", "hi"):
+        clean_lang = "en"
     body = {
         "snippet": {
             "title": title[:100],
             "description": description[:5000],
             "tags": tags,
             "categoryId": "28",  # Science & Technology category ID
-            "defaultLanguage": "en",
-            "defaultAudioLanguage": "en",
+            "defaultLanguage": clean_lang,
+            "defaultAudioLanguage": clean_lang,
         },
         "status": {
             "privacyStatus": privacy_status,

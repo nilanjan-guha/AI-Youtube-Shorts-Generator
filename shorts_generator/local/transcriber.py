@@ -95,6 +95,13 @@ def _resolve_device() -> str:
     return "cpu"
 
 
+def _detect_lang_from_text(segments: list) -> str:
+    sample = " ".join(str(s.get("text", "")) for s in segments[:25])
+    if any("\u0900" <= ch <= "\u097f" for ch in sample):
+        return "hi"
+    return "en"
+
+
 def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
     """Run faster-whisper on a local file path, caching the result as .srt."""
     cache_path = _transcript_cache_path(media_path)
@@ -109,9 +116,10 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
                 print(f"[transcribe/local] cache is empty/invalid, deleting: {cache_path}", flush=True)
                 cache_path.unlink(missing_ok=True)
             else:
+                cached["language"] = language or _detect_lang_from_text(cached["segments"])
                 print(
                     f"[transcribe/local] {len(cached['segments'])} cached segments, "
-                    f"{cached['duration']:.0f}s of audio",
+                    f"{cached['duration']:.0f}s of audio (lang={cached['language']})",
                     flush=True,
                 )
                 return cached
@@ -175,8 +183,15 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
         })
 
     duration = float(getattr(info, "duration", 0.0)) or (segments[-1]["end"] if segments else 0.0)
-    print(f"[transcribe/local] {len(segments)} segments, {duration:.0f}s of audio", flush=True)
-    transcript = {"duration": duration, "segments": segments}
+    raw_lang = str(getattr(info, "language", "") or language or "").lower().strip()
+    if raw_lang.startswith("hi") or _detect_lang_from_text(segments) == "hi":
+        detected_lang = "hi"
+    elif raw_lang.startswith("en") or not raw_lang:
+        detected_lang = "en"
+    else:
+        detected_lang = raw_lang[:2]
+    print(f"[transcribe/local] {len(segments)} segments, {duration:.0f}s of audio (lang={detected_lang})", flush=True)
+    transcript = {"duration": duration, "segments": segments, "language": detected_lang}
     cache_path = _write_srt_cache(media_path, transcript)
     print(f"[transcribe/local] wrote cache: {cache_path}", flush=True)
     return transcript

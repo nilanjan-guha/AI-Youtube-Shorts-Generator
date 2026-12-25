@@ -125,6 +125,17 @@ def get_best_shorts(limit: int = 10, force_refresh: bool = False) -> List[Dict]:
     return videos[:limit]
 
 
+def _is_generic_title(title: str) -> bool:
+    tl = (title or "").lower()
+    banned = (
+        "mind blowing discoveries",
+        "mind-blowing discovery",
+        "what are they hiding from us",
+        "untitled highlight",
+    )
+    return any(b in tl for b in banned)
+
+
 def analyze_channel_success_factors(top_videos: List[Dict]) -> Dict:
     """Use Gemini AI to diagnose why top videos got the most views and derive reusable viral hooks & topics."""
     if not top_videos:
@@ -134,22 +145,31 @@ def analyze_channel_success_factors(top_videos: List[Dict]) -> Dict:
     if not api_key:
         return {}
 
-    # Take top 8-10 performers
-    top_performers = top_videos[:10]
+    # Filter out generic duplicate fallback titles and off-niche crypto wallet tutorials
+    clean_winners = [
+        v for v in top_videos
+        if not _is_generic_title(v.get("title", ""))
+        and not any(k in v.get("title", "").lower() for k in ("ethereum", "ledger wallet", "seed phrase", "crypto wallet", "bgmi", "pubg"))
+    ]
+    top_performers = (clean_winners or top_videos)[:12]
     titles_summary = "\n".join([
         f"- '{v['title']}' ({v['views']} views, {v['likes']} likes)"
         for v in top_performers
     ])
 
-    prompt = f"""You are the world's best YouTube Shorts growth strategist and algorithm hacker.
-Analyze the top performing videos from this YouTube Shorts channel:
+    prompt = f"""You are a YouTube Shorts growth strategist.
+Analyze the highest-viewed recent videos from this channel:
 
 {titles_summary}
 
-Determine WHY these specific videos performed the best compared to others:
-1. What core curiosity hooks, existential questions, psychological triggers, or visual promises made viewers click and stay?
-2. What specific sub-niches and topics resonated most with this audience? (e.g. mind-bending physics, multiverse, futuristic AI, Unreal Engine, robots, cosmic mysteries)
-3. Generate 12 fresh, high-converting search keywords / topics for future Shorts that directly replicate this winning formula.
+Stay strictly inside this channel's winning core niche:
+AI, Robotics, Bionic Tech, Autonomous Drones, Defense Tech, Electronic Warfare, and Real-Time Game-Engine/GPU Physics.
+Do NOT recommend crypto wallet tutorials, BGMI, motivational podcasts, or unrelated news.
+
+Determine:
+1. Why these specific videos outperformed the rest.
+2. Core winning sub-niches (strictly inside AI / Robotics / Defense Tech / Game-Engine Physics).
+3. Generate 12 fresh 2-to-5 word YouTube search keywords modeled directly after the top-viewed videos above.
 
 Respond ONLY in valid JSON format with this exact structure:
 {{
@@ -218,22 +238,24 @@ def get_channel_viral_insights(force_refresh: bool = False) -> Dict:
         except Exception:
             pass
 
-    print("\n🔍 [Channel Intelligence Scanner] Scanning your channel's most viewed & liked videos...")
-    top_videos = fetch_channel_top_videos(max_videos=50)
+    print("\n🔍 [Channel Intelligence Scanner] Scanning your recent 200 videos for top-viewed winners...")
+    top_videos = fetch_channel_top_videos(max_videos=200)
     
     if not top_videos:
         return {}
 
-    print(f" -> Found {len(top_videos)} videos. Top performer: '{top_videos[0]['title'][:45]}...' ({top_videos[0]['views']} views, {top_videos[0]['likes']} likes)")
+    clean_winners = [v for v in top_videos if not _is_generic_title(v.get("title", ""))]
+    top_display = (clean_winners or top_videos)[0]
+    print(f" -> Found {len(top_videos)} videos. Top performer: '{top_display['title'][:45]}...' ({top_display['views']} views, {top_display['likes']} likes)")
     print(" -> Analyzing viral DNA & viewer psychological triggers with Gemini AI...")
     
     analysis = analyze_channel_success_factors(top_videos)
     
     insights = {
         "timestamp": time.time(),
-        "top_videos": top_videos[:10],
-        "winning_patterns": analysis.get("winning_patterns", "High curiosity & mind-bending tech/science hooks"),
-        "proven_sub_niches": analysis.get("proven_sub_niches", []),
+        "top_videos": (clean_winners or top_videos)[:12],
+        "winning_patterns": analysis.get("winning_patterns", "AI, robotics, bionic tech, autonomous drones, and GPU physics hooks"),
+        "proven_sub_niches": analysis.get("proven_sub_niches", ["AI & Robotics", "Defense Tech & Drones", "Game-Engine Physics"]),
         "recommended_keywords": analysis.get("recommended_keywords", []),
     }
 
