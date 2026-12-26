@@ -164,10 +164,17 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
     print(f"\n[Search] Searching YouTube & related recommendations for '{query}' ({min_duration//60}-{max_duration//60} mins)...")
     used_ids = get_used_video_ids()
     
+    js_runtimes = {}
+    for rt in ("node", "deno", "bun", "quickjs"):
+        if shutil.which(rt):
+            js_runtimes[rt] = {}
+
     ydl_opts = {
         "quiet": True,
+        "no_warnings": True,
         "extract_flat": True,
         "skip_download": True,
+        "js_runtimes": js_runtimes,
     }
     
     found_videos = []
@@ -329,13 +336,7 @@ def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status:
 
     youtube = get_authenticated_service()
     if not youtube:
-        print("[Warning] YouTube service authentication not available. Removing leftover files...")
-        for s in leftover_shorts:
-            try:
-                os.remove(s)
-                print(f" -> Removed: {s}")
-            except Exception:
-                pass
+        print("[Saved Locally] YouTube OAuth not available — keeping existing leftover Short(s) in 'output/'.")
         return
 
     seen_titles = _load_uploaded_titles(youtube)
@@ -684,7 +685,7 @@ def run_pipeline(
     privacy_status: str = "private",
     min_duration: int = 300,
     max_duration: int = 1800
-):
+) -> Dict:
     print("=" * 70)
     print("      AUTONOMOUS YOUTUBE SHORTS GENERATOR & UPLOADER")
     print("=" * 70)
@@ -692,44 +693,79 @@ def run_pipeline(
     # 0. Check and upload any pre-existing leftover shorts first, then delete them
     upload_and_clean_leftover_shorts(output_dir="output", privacy_status=privacy_status)
 
-    # 1. Search for video (10-15 mins)
-    videos = search_youtube_videos(search_topic, max_results=1, min_duration=min_duration, max_duration=max_duration)
+    # 1. Search for up to 5 candidate videos so we can fallback cleanly if one fails
+    videos = search_youtube_videos(search_topic, max_results=5, min_duration=min_duration, max_duration=max_duration)
     if not videos:
-        print("[Error] No videos found between 10-15 minutes for this topic. Try broader search terms.")
-        return
+        msg = "No videos found in the requested duration range for this topic."
+        print(f"[Error] {msg} Try broader search terms.")
+        return {"success": False, "generated": 0, "uploaded": 0, "shorts": [], "error": msg}
 
-    chosen_video = videos[0]
-    save_used_video_id(chosen_video["id"])
-    print(f"\n[Selected Video]: {chosen_video['title']}")
-    print(f"URL: {chosen_video['url']} (Length: {chosen_video['duration']//60}m {chosen_video['duration']%60}s)")
+    result = None
+    chosen_video = None
+    last_err = ""
+    candidates = videos[:3]
+    for cand_idx, cand in enumerate(candidates, 1):
+        print(f"\n[Selected Video {cand_idx}/{len(candidates)}]: {cand['title']}")
+        print(f"URL: {cand['url']} (Length: {cand['duration']//60}m {cand['duration']%60}s)")
 
-    # 2. Generate Shorts
-    print(f"\n[Processing] Extracting top {num_clips} Shorts using mode='{mode}' at 1080p Full HD...")
-    try:
-        result = generate_shorts(
-            youtube_url=chosen_video["url"],
-            num_clips=num_clips,
-            aspect_ratio="9:16",
-            download_format="1080",
-            mode=mode,
-        )
-    except Exception as e:
-        print(f"[Error] Failed to generate shorts: {e}")
-        return
+        # 2. Generate Shorts
+        print(f"\n[Processing] Extracting top {num_clips} Shorts using mode='{mode}' at 1080p Full HD...")
+        try:
+            result = generate_shorts(
+                youtube_url=cand["url"],
+                num_clips=num_clips,
+                aspect_ratio="9:16",
+                download_format="1080",
+                mode=mode,
+            )
+            chosen_video = cand
+            save_used_video_id(cand["id"])
+            break
+        except Exception as e:
+            last_err = str(e)
+            print(f"[Error] Candidate #{cand_idx} failed: {last_err}")
+            if cand_idx < len(candidates):
+                print(" -> Trying next candidate video...")
+
+    if not result or not chosen_video:
+        return {"success": False, "generated": 0, "uploaded": 0, "shorts": [], "error": last_err or "All candidates failed"}
 
     shorts = result.get("shorts", [])
+    rendered_shorts = [s for s in shorts if s.get("clip_url") and os.path.exists(s.get("clip_url"))]
     source_video_path = result.get("source_video_url", "")
     transcript_lang = (result.get("transcript") or {}).get("language", "en")
-    print(f"\n[Success] Generated {len(shorts)} shorts! (detected language={transcript_lang})")
+    print(f"\n[Success] Generated {len(rendered_shorts)}/{len(shorts)} shorts! (detected language={transcript_lang})")
+
+    if not rendered_shorts:
+        cleanup_storage([source_video_path], shorts, thumbnails=[])
+        return {"success": False, "generated": 0, "uploaded": 0, "shorts": shorts, "error": "Zero clips rendered successfully"}
 
     # 3. Authenticate & Upload
     print("\n[Upload] Connecting to YouTube Channel...")
     youtube = get_authenticated_service()
 
     created_thumbnails: List[str] = []
+    uploaded_count = 0
 
     if not youtube:
-        print("[Warning] YouTube service authentication not complete. Skipping upload.")
+        print("\n[Saved Locally] YouTube OAuth ('client_secret.json') not configured — keeping rendered Shorts in 'output/'!")
+        for idx, s in enumerate(rendered_shorts, 1):
+            print(f" -> Short #{idx}: {s['clip_url']} | {s.get('title', '')}")
+        # Only remove the bulky source video; keep the rendered Shorts for manual review/upload.
+        if source_video_path and os.path.exists(source_video_path):
+            try:
+                os.remove(source_video_path)
+                print(f" -> Removed source video to save disk space: {source_video_path}")
+            except Exception:
+                pass
+        return {
+            "success": True,
+            "generated": len(rendered_shorts),
+            "uploaded": 0,
+            "shorts": rendered_shorts,
+            "error": None,
+        }
+
     else:
         seen_titles = _load_uploaded_titles(youtube)
         # Full long video upload DISABLED to prevent copyright strikes!
@@ -785,6 +821,7 @@ def run_pipeline(
                     language=clip_lang,
                 )
                 _save_uploaded_title(short_meta["title"], seen_titles)
+                uploaded_count += 1
                 print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
                 
                 # Auto-publish SEO article on Dev.to with embedded Short
@@ -818,6 +855,13 @@ def run_pipeline(
     # 4. Cleanup all files from disk (videos, clips, and generated thumbnails)
     cleanup_storage([source_video_path], shorts, thumbnails=created_thumbnails)
     print("\n[All Done] Pipeline cycle successfully finished!")
+    return {
+        "success": True,
+        "generated": len(rendered_shorts),
+        "uploaded": uploaded_count,
+        "shorts": rendered_shorts,
+        "error": None,
+    }
 
 
 if __name__ == "__main__":

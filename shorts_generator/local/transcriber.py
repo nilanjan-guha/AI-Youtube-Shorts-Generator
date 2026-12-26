@@ -3,6 +3,7 @@
 Reads a local media file and returns the same shape the highlight generator
 expects: {duration, segments[start, end, text]}.
 """
+import json
 import os
 import re
 from pathlib import Path
@@ -16,6 +17,13 @@ def _transcript_cache_path(media_path: str) -> Path:
     cache_dir = Path(LOCAL_OUTPUT_DIR)
     cache_dir.mkdir(parents=True, exist_ok=True)
     return cache_dir / (Path(media_path).stem + ".srt")
+
+
+def _words_cache_path(media_path: str) -> Path:
+    """Return the companion .words.json cache path preserving word-level timestamps."""
+    cache_dir = Path(LOCAL_OUTPUT_DIR)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    return cache_dir / (Path(media_path).stem + ".words.json")
 
 
 def _format_srt_timestamp(seconds: float) -> str:
@@ -51,6 +59,22 @@ def _write_srt_cache(media_path: str, transcript: Dict) -> Path:
 
     cache_path.write_text("\n".join(lines), encoding="utf-8")
     return cache_path
+
+
+def _write_words_cache(media_path: str, transcript: Dict) -> Path:
+    words_path = _words_cache_path(media_path)
+    words_path.write_text(json.dumps(transcript, ensure_ascii=False), encoding="utf-8")
+    return words_path
+
+
+def _load_words_cache(words_path: Path) -> Optional[Dict]:
+    try:
+        data = json.loads(words_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("segments"):
+            return data
+    except Exception:
+        return None
+    return None
 
 
 def _load_srt_cache(cache_path: Path) -> Dict:
@@ -103,10 +127,25 @@ def _detect_lang_from_text(segments: list) -> str:
 
 
 def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
-    """Run faster-whisper on a local file path, caching the result as .srt."""
+    """Run faster-whisper on a local file path, caching .srt and word-level .words.json."""
     cache_path = _transcript_cache_path(media_path)
+    words_path = _words_cache_path(media_path)
+    source_mtime = os.path.getmtime(media_path)
+
+    if words_path.exists() and words_path.stat().st_mtime >= source_mtime:
+        cached_words = _load_words_cache(words_path)
+        if cached_words and cached_words.get("segments") and float(cached_words.get("duration", 0.0)) > 0.0:
+            cached_words["language"] = language or cached_words.get("language") or _detect_lang_from_text(cached_words["segments"])
+            print(f"[transcribe/local] reusing cached word-level transcript: {words_path}", flush=True)
+            print(
+                f"[transcribe/local] {len(cached_words['segments'])} cached segments, "
+                f"{float(cached_words['duration']):.0f}s of audio (lang={cached_words['language']})",
+                flush=True,
+            )
+            return cached_words
+        words_path.unlink(missing_ok=True)
+
     if cache_path.exists():
-        source_mtime = os.path.getmtime(media_path)
         cache_mtime = cache_path.stat().st_mtime
         if cache_mtime >= source_mtime:
             print(f"[transcribe/local] reusing cached transcript: {cache_path}", flush=True)
@@ -193,5 +232,6 @@ def transcribe_local(media_path: str, language: Optional[str] = None) -> Dict:
     print(f"[transcribe/local] {len(segments)} segments, {duration:.0f}s of audio (lang={detected_lang})", flush=True)
     transcript = {"duration": duration, "segments": segments, "language": detected_lang}
     cache_path = _write_srt_cache(media_path, transcript)
-    print(f"[transcribe/local] wrote cache: {cache_path}", flush=True)
+    words_cache = _write_words_cache(media_path, transcript)
+    print(f"[transcribe/local] wrote cache: {cache_path} + {words_cache}", flush=True)
     return transcript

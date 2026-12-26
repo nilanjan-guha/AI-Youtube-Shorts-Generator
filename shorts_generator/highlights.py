@@ -48,18 +48,19 @@ Content type: {content_type} | Density: {density}
 Your task: identify the most viral-worthy highlights from the transcript.
 
 Rules:
-- Duration sweet spot: 25-45 seconds. (CRUCIAL for YouTube Shorts completion & loop rate). Never exceed 45 seconds.
-- Every highlight must open with an explosive HOOK in the first 2 seconds that makes the viewer stop scrolling.
-- Never cut mid-sentence or mid-thought — each clip must feel complete and self-contained
-- Clips must not overlap significantly with each other
-- Score 0-100 on viral potential (not general quality)
+- Duration sweet spot: 25-50 seconds. (CRUCIAL for YouTube Shorts completion & loop rate). Allow complete setups with punchy payoffs, never exceed 50 seconds.
+- Every highlight MUST open on a 3-second scroll-stopper hook — NEVER start with filler ("So...", "Yeah...", "Um...", "And then...").
+- End on a punchline, revelation, shocking stat, or loopable thought — never cut mid-sentence or mid-thought.
+- Clips must not overlap significantly with each other.
+- Score 0-100 on viral potential (not general quality).
 - {num_clips_instruction}
-- For each highlight, identify the single best "hook_sentence" — the opening line that would make someone stop scrolling
-- Explain in one sentence why this clip is viral ("virality_reason")
-- Every highlight MUST have a specific, unique title based on the exact technology, event, or number in that clip (never generic filler titles).
+- For each highlight, identify the single best "hook_sentence" — the opening line that would make someone stop scrolling.
+- Explain in one sentence why this clip is viral ("virality_reason").
+- Every highlight MUST have a specific, unique "title" based on the exact technology, event, or number in that clip (never generic filler titles).
+- Include a punchy 3-6 word "banner_text" (short curiosity headline for the 2.5s opening hook overlay, e.g., "CHINA'S AI ROBOT ARMY" or "WHY THIS CHANGES EVERYTHING").
 
 Respond ONLY with valid JSON (no markdown, no explanation):
-{{"highlights":[{{"title":"string","start_time":float,"end_time":float,"score":int,"hook_sentence":"string","virality_reason":"string"}}]}}"""
+{{"highlights":[{{"title":"string","banner_text":"string","start_time":float,"end_time":float,"score":int,"hook_sentence":"string","virality_reason":"string"}}]}}"""
 
 
 CHUNK_SIZE_SECONDS = 1200       # 20-min chunks for long videos
@@ -127,11 +128,12 @@ def _coerce_int(value: object, default: int = 0) -> int:
 
 MIN_CLIP_SECONDS = 15.0
 TARGET_MIN_CLIP_SECONDS = 25.0
-MAX_CLIP_SECONDS = 45.0
+MAX_CLIP_SECONDS = 50.0
+SNAPPED_MAX_CLIP_SECONDS = 52.0
 
 
 def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
-    """Normalize model output into the expected shape, enforcing 25-45s tight Shorts pacing."""
+    """Normalize model output into the expected shape, enforcing 25-50s tight Shorts pacing."""
     if not isinstance(raw_highlights, list):
         return []
 
@@ -156,7 +158,7 @@ def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
         # Drop ultra-short fragments that hurt retention BEFORE trying to extend
         if clip_len < MIN_CLIP_SECONDS:
             continue
-        # Trim anything longer than 45s to keep Shorts tight and high-retention
+        # Trim anything longer than MAX_CLIP_SECONDS to keep Shorts tight and high-retention
         if clip_len > MAX_CLIP_SECONDS:
             end = start + MAX_CLIP_SECONDS
             clip_len = MAX_CLIP_SECONDS
@@ -165,9 +167,12 @@ def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
             end = start + TARGET_MIN_CLIP_SECONDS
             clip_len = TARGET_MIN_CLIP_SECONDS
 
+        title = str(item.get("title") or "").strip()
+        banner_text = str(item.get("banner_text") or "").strip() or title
         cleaned.append(
             {
-                "title": str(item.get("title") or "").strip(),
+                "title": title,
+                "banner_text": banner_text,
                 "start_time": round(start, 2),
                 "end_time": round(end, 2),
                 "score": max(0, min(100, _coerce_int(item.get("score"), default=0))),
@@ -177,6 +182,57 @@ def _sanitize_highlights(raw_highlights: object, duration: float) -> List[Dict]:
         )
 
     return cleaned
+
+
+def _snap_highlights_to_segments(
+    highlights: List[Dict],
+    segments: List[Dict],
+    duration: float,
+) -> List[Dict]:
+    """Snap clip start/end to nearest transcript segment boundaries so speech isn't cut mid-word."""
+    if not highlights or not segments:
+        return highlights
+
+    max_end = duration if duration > 0 else float(segments[-1].get("end", 0.0))
+    snapped: List[Dict] = []
+    for h in highlights:
+        start = float(h["start_time"])
+        end = float(h["end_time"])
+
+        best_start = start
+        best_start_dist = 2.5
+        best_end = end
+        best_end_dist = 3.5
+
+        for seg in segments:
+            s_start = float(seg.get("start", 0.0))
+            s_end = float(seg.get("end", 0.0))
+
+            sd = abs(s_start - start)
+            if sd < best_start_dist:
+                best_start_dist = sd
+                best_start = s_start
+
+            ed = abs(s_end - end)
+            if ed < best_end_dist:
+                best_end_dist = ed
+                best_end = s_end
+
+        best_start = max(0.0, best_start)
+        if max_end > 0:
+            best_end = min(max_end, best_end)
+
+        clip_len = best_end - best_start
+        if clip_len < MIN_CLIP_SECONDS or clip_len > SNAPPED_MAX_CLIP_SECONDS:
+            snapped.append(h)
+        else:
+            snapped.append({
+                **h,
+                "start_time": round(best_start, 2),
+                "end_time": round(best_end, 2),
+            })
+
+    return snapped
 
 
 def detect_content_type(transcript: Dict, llm_fn: LLMFn = call_muapi_llm) -> Dict[str, str]:
@@ -303,6 +359,7 @@ def get_highlights(
     content_info = detect_content_type(transcript, llm_fn=llm_fn)
     print(f"[highlights] content={content_info.get('content_type')} density={content_info.get('density')} duration={duration:.0f}s", flush=True)
 
+    segments = transcript.get("segments", [])
     if duration >= LONG_VIDEO_THRESHOLD:
         chunks = chunk_transcript(transcript)
         print(f"[highlights] long video — splitting into {len(chunks)} chunks", flush=True)
@@ -316,10 +373,12 @@ def get_highlights(
                 h["start_time"] = float(h["start_time"]) + offset
                 h["end_time"] = float(h["end_time"]) + offset
                 all_highlights.append(h)
-        highlights = dedupe_highlights(all_highlights)
+        highlights = _snap_highlights_to_segments(all_highlights, segments, duration)
+        highlights = dedupe_highlights(highlights)
     else:
         text = build_transcript_text(transcript)
         result = call_highlight_api(text, content_info, duration, num_clips=num_clips, llm_fn=llm_fn)
-        highlights = dedupe_highlights(result.get("highlights", []))
+        highlights = _snap_highlights_to_segments(result.get("highlights", []), segments, duration)
+        highlights = dedupe_highlights(highlights)
 
     return {"highlights": highlights}

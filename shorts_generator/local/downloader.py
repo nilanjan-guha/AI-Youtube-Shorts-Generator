@@ -5,9 +5,10 @@ directly off disk.
 """
 import os
 import re
+import shutil
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
-from typing import Optional
+from typing import Dict, Optional
 
 from ..config import LOCAL_OUTPUT_DIR
 
@@ -23,15 +24,34 @@ def _import_ytdlp():
     return yt_dlp
 
 
+def _detect_js_runtimes() -> Dict[str, Dict]:
+    """Detect installed JS runtimes so yt-dlp can solve YouTube JS challenges locally."""
+    runtimes: Dict[str, Dict] = {}
+    for name in ("node", "deno", "bun", "quickjs"):
+        if shutil.which(name):
+            runtimes[name] = {}
+    return runtimes
+
+
 def _format_for(fmt: str) -> str:
-    """Format selector that prioritizes 1080p+ Full HD quality with robust fallback."""
+    """Format selector prioritizing best direct HTTPS H.264 MP4 + M4A up to target height.
+
+    Avoids fragile HLS (m3u8) / Premium-only streams that commonly trigger HTTP 403 errors
+    or fail to merge cleanly with OpenCV/FFmpeg.
+    """
+    try:
+        max_h = int(str(fmt).strip().rstrip("p"))
+        if max_h < 144:
+            max_h = 1080
+    except (TypeError, ValueError):
+        max_h = 1080
+
     return (
-        "bestvideo[height>=1080][ext=mp4]+bestaudio[ext=m4a]/"
-        "bestvideo[height>=1080]+bestaudio/"
-        "bestvideo[ext=mp4]+bestaudio[ext=m4a]/"
-        "bestvideo+bestaudio/"
-        "bestvideo*+bestaudio/"
-        "best"
+        f"bestvideo[height<={max_h}][vcodec^=avc1][protocol^=http][protocol!*=m3u8]+bestaudio[ext=m4a][protocol^=http][protocol!*=m3u8]/"
+        f"bestvideo[height<={max_h}][ext=mp4][protocol^=http][protocol!*=m3u8]+bestaudio[ext=m4a][protocol^=http][protocol!*=m3u8]/"
+        f"bestvideo[height<={max_h}][protocol!*=m3u8]+bestaudio[protocol!*=m3u8]/"
+        f"bestvideo[height<={max_h}]+bestaudio/"
+        "bestvideo+bestaudio/best"
     )
 
 
@@ -114,6 +134,7 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
     if os.path.exists(scripts_dir) and scripts_dir not in os.environ.get("PATH", ""):
         os.environ["PATH"] = scripts_dir + os.pathsep + os.environ.get("PATH", "")
 
+    js_runtimes = _detect_js_runtimes()
     print(f"[download/local] {video_url} @ {fmt}p → {out_dir}/", flush=True)
     ydl_opts = {
         "format": _format_for(fmt),
@@ -122,12 +143,12 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
+        "retries": 5,
+        "fragment_retries": 5,
+        "concurrent_fragment_downloads": 4,
         "ffmpeg_location": scripts_dir if os.path.exists(scripts_dir) else None,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["ios", "android", "mweb", "web"],
-            }
-        },
+        "js_runtimes": js_runtimes,
+        "remote_components": ["ejs:github"],
     }
 
     try:
@@ -135,23 +156,24 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
             info = ydl.extract_info(video_url, download=True)
             path = ydl.prepare_filename(info)
     except Exception as e:
-        if "Requested format is not available" in str(e) or "format" in str(e).lower():
-            print("[download/local] Retrying with universal format fallback...", flush=True)
+        err_lower = str(e).lower()
+        if "requested format" in err_lower or "format" in err_lower or "403" in err_lower or "forbidden" in err_lower:
+            print("[download/local] Retrying with universal non-m3u8 format fallback...", flush=True)
             fallback_opts = dict(ydl_opts)
-            fallback_opts["format"] = "bestvideo*+bestaudio/best"
-            fallback_opts.pop("extractor_args", None)
+            fallback_opts["format"] = "bestvideo[protocol!*=m3u8]+bestaudio[protocol!*=m3u8]/bestvideo+bestaudio/best"
             with yt_dlp.YoutubeDL(fallback_opts) as ydl:
                 info = ydl.extract_info(video_url, download=True)
                 path = ydl.prepare_filename(info)
         else:
             raise
-        # merge_output_format may rename the extension after merge
-        if not os.path.exists(path):
-            stem, _ = os.path.splitext(path)
-            for ext in (".mp4", ".mkv", ".webm"):
-                if os.path.exists(stem + ext):
-                    path = stem + ext
-                    break
+
+    # merge_output_format may rename the extension after merge
+    if not os.path.exists(path):
+        stem, _ = os.path.splitext(path)
+        for ext in (".mp4", ".mkv", ".webm"):
+            if os.path.exists(stem + ext):
+                path = stem + ext
+                break
 
     print(f"[download/local] ready: {path}", flush=True)
     return path

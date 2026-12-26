@@ -158,16 +158,24 @@ def run_continuous_autopilot(
             print(f"\n🚀 [Cycle #{cycle}{f' of {max_cycles}' if max_cycles > 0 else ''}] Starting Topic: '{query}'")
             print(f"🎯 Target: {num_shorts} Shorts (720p HD)")
             
-            run_pipeline(
+            res = run_pipeline(
                 search_topic=query,
                 num_clips=num_shorts,
                 mode="local",
                 privacy_status=privacy,
                 min_duration=300,   # 5 minutes
                 max_duration=1800,  # 30 minutes
-            )
+            ) or {}
 
-            print(f"\n✅ [Cycle #{cycle} Complete] 1 Video processed → {num_shorts} Shorts generated & uploaded! Local storage 100% cleaned.")
+            generated = int(res.get("generated", 0))
+            uploaded = int(res.get("uploaded", 0))
+            if not res.get("success") or generated == 0:
+                reason = res.get("error") or "No Shorts generated"
+                print(f"\n⚠️ [Cycle #{cycle} Failed] {reason}")
+            elif uploaded == 0:
+                print(f"\n✅ [Cycle #{cycle} Complete] Generated {generated} viral Short(s) saved in output/ (YouTube upload skipped — add client_secret.json to auto-upload).")
+            else:
+                print(f"\n✅ [Cycle #{cycle} Complete] Generated {generated} & uploaded {uploaded} Short(s)! Local storage cleaned.")
 
             if max_cycles > 0 and cycle >= max_cycles:
                 print("\n" + "=" * 70)
