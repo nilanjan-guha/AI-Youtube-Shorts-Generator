@@ -3,13 +3,27 @@ Loads from a massive viral_topics.json database (100+ viral queries) + Gemini AI
 Produces 4-5 viral shorts daily, uploads them to your channel, and cleans 100% of video storage.
 """
 import os
+import sys
 import json
 import random
 import time
 import argparse
 from pipeline import run_pipeline, pick_channel_informed_topic
 from pipeline.news_scanner import discover_news_informed_query
+from pipeline.quota_manager import (
+    YouTubeLimitError,
+    classify_youtube_error,
+    format_duration,
+    format_local_wake_time,
+    print_quota_status,
+    seconds_until_pacific_midnight,
+)
 from dotenv import load_dotenv
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 load_dotenv()
 
@@ -124,19 +138,40 @@ def pick_viral_topic() -> str:
     return random.choice(keywords)
 
 
+def _interruptible_sleep(total_seconds: float, reason: str):
+    """Sleep in short slices so Ctrl+C exits immediately and log a periodic heartbeat."""
+    remaining = max(0, int(round(total_seconds)))
+    if remaining <= 0:
+        return
+    wake_str = format_local_wake_time(remaining)
+    print(f"💤 {reason}")
+    print(f" -> Sleeping {format_duration(remaining)} until ~{wake_str}. (Press Ctrl+C to stop)")
+    next_heartbeat = time.time() + 1800  # Log remaining time every 30 min
+    while remaining > 0:
+        step = min(15, remaining)
+        time.sleep(step)
+        remaining -= step
+        if remaining > 0 and time.time() >= next_heartbeat:
+            print(f" -> Still paused ({format_duration(remaining)} remaining, resumes ~{wake_str})...")
+            next_heartbeat = time.time() + 1800
+
+
 def run_continuous_autopilot(
     num_shorts: int = 5,
     privacy: str = "public",
-    delay_seconds: int = 30,
+    delay_seconds: int = 300,
     max_cycles: int = 0,
+    upload_delay_seconds: int = 120,
+    max_daily_uploads: int = 0,
+    schedule_spacing_hours: float = 0.0,
 ):
-    """Runs continuous autopilot indefinitely:
-    1. Picks viral topic guided by channel success intelligence & live search trends
-    2. Downloads 720p HD video (5-30 mins)
-    3. Generates 5 high-hook vertical 9:16 Shorts with animated subtitles & thumbnails
-    4. Uploads all 5 Shorts to YouTube with dynamic tags & pinned engagement comments
-    5. Cleans 100% of temporary disk storage
-    6. Waits cooldown and immediately begins the next cycle continuously until stopped (Ctrl+C).
+    """Runs continuous autopilot safely with anti-spam pacing and smart quota/24h-window sleep:
+    1. Pre-checks YouTube rolling-24h upload window & API quota BEFORE downloading/rendering
+    2. Picks viral topic guided by channel success intelligence & live search trends
+    3. Downloads video (5-30 mins) and generates vertical 9:16 Shorts
+    4. Uploads Shorts with anti-spam spacing (or native YouTube publishAt scheduling)
+    5. Cleans each clip & source video immediately to avoid duplicate re-uploads & disk bloat
+    6. Sleeps cleanly until the exact rolling-24h slot or Pacific-midnight quota reset
     """
     cycle = 1
     num_shorts = max(1, num_shorts)
@@ -147,8 +182,12 @@ def run_continuous_autopilot(
         print(f"  Target Run Limit: {max_cycles} cycle(s) ({max_cycles * num_shorts} Shorts total)")
     else:
         print("  Runs indefinitely until stopped (Press Ctrl+C anytime to stop)")
-    print(f"  Per Cycle: 1 Downloaded Video → {num_shorts} Shorts (at 720p HD)")
-    print(f"  Cooldown between cycles: {delay_seconds} seconds")
+    print(f"  Per Cycle: 1 Downloaded Video → up to {num_shorts} Shorts")
+    print(f"  Anti-Spam Upload Spacing: {upload_delay_seconds}s between Shorts | {delay_seconds}s between cycles")
+    if max_daily_uploads > 0:
+        print(f"  Max Rolling-24h Uploads: {max_daily_uploads}")
+    if schedule_spacing_hours > 0:
+        print(f"  YouTube Native Scheduling: spaced {schedule_spacing_hours}h apart via publishAt")
     print(f"  Privacy: {privacy}")
     print("=" * 70)
 
@@ -156,7 +195,7 @@ def run_continuous_autopilot(
         try:
             query = pick_viral_topic()
             print(f"\n🚀 [Cycle #{cycle}{f' of {max_cycles}' if max_cycles > 0 else ''}] Starting Topic: '{query}'")
-            print(f"🎯 Target: {num_shorts} Shorts (720p HD)")
+            print(f"🎯 Target: up to {num_shorts} Shorts")
             
             res = run_pipeline(
                 search_topic=query,
@@ -165,6 +204,9 @@ def run_continuous_autopilot(
                 privacy_status=privacy,
                 min_duration=300,   # 5 minutes
                 max_duration=1800,  # 30 minutes
+                upload_delay_seconds=upload_delay_seconds,
+                max_daily_uploads=max_daily_uploads,
+                schedule_spacing_hours=schedule_spacing_hours,
             ) or {}
 
             generated = int(res.get("generated", 0))
@@ -179,27 +221,55 @@ def run_continuous_autopilot(
 
             if max_cycles > 0 and cycle >= max_cycles:
                 print("\n" + "=" * 70)
-                print(f"🎉 Completed all {cycle} cycle(s) ({cycle * num_shorts} Shorts total)!")
+                print(f"🎉 Completed all {cycle} cycle(s)!")
                 print("=" * 70 + "\n")
                 break
 
-            print(f"⏳ Cooldown: Waiting {delay_seconds} seconds before starting the next video...")
-            for remaining in range(delay_seconds, 0, -5):
-                print(f" -> Next cycle starts in {remaining}s... (Press Ctrl+C to stop)")
-                time.sleep(min(5, remaining))
+            print(f"⏳ Cooldown: Waiting {format_duration(delay_seconds)} before starting the next video...")
+            remaining = delay_seconds
+            while remaining > 0:
+                step = min(15, remaining)
+                if remaining <= 30 or remaining % 60 == 0:
+                    print(f" -> Next cycle starts in {format_duration(remaining)}... (Press Ctrl+C to stop)")
+                time.sleep(step)
+                remaining -= step
 
             cycle += 1
 
         except KeyboardInterrupt:
-            print("\n\n🛑 [Stopped by User] Autopilot safely paused. All local files cleaned.")
+            print("\n\n🛑 [Stopped by User] Autopilot safely paused.")
             break
+        except YouTubeLimitError as lim:
+            print(f"\n⚠️  [YouTube Limit Pause] {lim}")
+            if lim.kind == "upload_limit":
+                _interruptible_sleep(
+                    lim.wait_seconds,
+                    "YouTube per-channel rolling 24h upload cap active (waiting until oldest upload rolls off instead of spamming retries).",
+                )
+            elif lim.kind == "api_quota":
+                _interruptible_sleep(
+                    lim.wait_seconds,
+                    "Google Cloud YouTube Data API daily quota exhausted (waiting until midnight Pacific Time reset).",
+                )
+            else:
+                _interruptible_sleep(
+                    lim.wait_seconds,
+                    "YouTube temporary rate limit active (cooling down).",
+                )
         except Exception as e:
             err_msg = str(e)
             print(f"\n[Warning] Cycle encountered an issue: {err_msg}")
-            if "upload quota exceeded" in err_msg.lower() or "uploadlimitexceeded" in err_msg.lower():
-                print("\n💤 YouTube daily upload limit reached (rolling 24h channel cap or API quota).")
-                print("Sleeping for 1 hour before checking if limit has reset. (Press Ctrl+C to stop)...")
-                time.sleep(3600)
+            kind = classify_youtube_error(err_msg)
+            if kind == "api_quota" or "upload quota exceeded" in err_msg.lower():
+                _interruptible_sleep(
+                    seconds_until_pacific_midnight(),
+                    "YouTube API daily quota reached (waiting until midnight Pacific Time reset).",
+                )
+            elif kind == "upload_limit":
+                _interruptible_sleep(
+                    7200,
+                    "YouTube rolling 24h channel upload limit reached (pausing 2 hours).",
+                )
             else:
                 print(f"Retrying next topic in {delay_seconds} seconds...")
                 time.sleep(delay_seconds)
@@ -222,8 +292,26 @@ if __name__ == "__main__":
     parser.add_argument(
         "--cooldown",
         type=int,
-        default=30,
-        help="Cooldown seconds between cycles (default: 30)",
+        default=int(os.getenv("CYCLE_COOLDOWN_SECONDS", "300") or 300),
+        help="Cooldown seconds between cycles (default: 300)",
+    )
+    parser.add_argument(
+        "--upload-delay",
+        type=int,
+        default=int(os.getenv("UPLOAD_DELAY_SECONDS", "120") or 120),
+        help="Seconds to pause between consecutive Short uploads (default: 120)",
+    )
+    parser.add_argument(
+        "--max-daily",
+        type=int,
+        default=int(os.getenv("MAX_DAILY_UPLOADS", "0") or 0),
+        help="Optional hard cap on uploads per rolling 24h (default: 0 = auto)",
+    )
+    parser.add_argument(
+        "--schedule-hours",
+        type=float,
+        default=float(os.getenv("SCHEDULE_SPACING_HOURS", "0") or 0),
+        help="Optional hours between YouTube native publishAt scheduled slots (default: 0 = publish immediately)",
     )
     parser.add_argument(
         "--limit",
@@ -231,11 +319,27 @@ if __name__ == "__main__":
         default=0,
         help="Optional: stop after N cycles (default: 0 = continuous non-stop loop)",
     )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Print current rolling-24h uploads, channel limit status, and API quota info (0 API units), then exit",
+    )
+    parser.add_argument(
+        "--api-sync",
+        action="store_true",
+        help="With --status: also query YouTube Data API for live channel subscriber/video counts (uses 1-2 units)",
+    )
     args = parser.parse_args()
 
-    run_continuous_autopilot(
-        num_shorts=args.count,
-        privacy=args.privacy,
-        delay_seconds=args.cooldown,
-        max_cycles=args.limit,
-    )
+    if args.status:
+        print_quota_status(sync=True, api_sync=args.api_sync)
+    else:
+        run_continuous_autopilot(
+            num_shorts=args.count,
+            privacy=args.privacy,
+            delay_seconds=args.cooldown,
+            max_cycles=args.limit,
+            upload_delay_seconds=args.upload_delay,
+            max_daily_uploads=args.max_daily,
+            schedule_spacing_hours=args.schedule_hours,
+        )

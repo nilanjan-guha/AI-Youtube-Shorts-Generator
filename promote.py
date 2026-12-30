@@ -47,13 +47,13 @@ async def main():
     while True:
         print(f"\n🚀 [PROMOTE CYCLE #{cycle}] Starting...")
 
-        # 1. Refresh YouTube Best + Latest Shorts every 30 minutes
-        if not shorts_cache or (time.time() - last_yt_scan > 1800):
+        # 1. Refresh YouTube Best + Latest Shorts every 2 hours (reused by site exporter to avoid duplicate API scans)
+        if not shorts_cache or (time.time() - last_yt_scan > 7200):
             print("\n[1/4] Scanning YouTube Channel (Most Viewed + Latest Shorts)...")
-            shorts_cache = get_channel_shorts_for_promotion(max_videos=250)
+            shorts_cache = get_channel_shorts_for_promotion(max_videos=200)
             last_yt_scan = time.time()
             try:
-                export_site_data(limit=120)
+                export_site_data(limit=120, preloaded_shorts=shorts_cache)
             except Exception as e:
                 print(f" -> [Site Exporter Note]: {e}")
             if shorts_cache:

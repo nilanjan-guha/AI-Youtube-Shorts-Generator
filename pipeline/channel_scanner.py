@@ -13,24 +13,117 @@ from dotenv import load_dotenv
 load_dotenv()
 
 CACHE_FILE = os.path.join("data", "channel_insights.json") if os.path.exists("data") else "channel_insights.json"
-CACHE_TTL_SECONDS = 3600  # Refresh channel insights every 1 hour
+DOCS_SHORTS_FILE = os.path.join("docs", "data", "shorts.json")
+CACHE_TTL_SECONDS = 43200  # Refresh channel insights every 12 hours (zero-API RSS + local cache)
 
 
-def fetch_channel_top_videos(max_videos: int = 150) -> List[Dict]:
-    """Fetch recent uploads from the authenticated YouTube channel and sort by views and likes."""
+def _load_cached_channel_videos() -> Dict[str, Dict]:
+    """Load previously known video stats from local caches (0 API units)."""
+    merged: Dict[str, Dict] = {}
+    for path, key in ((DOCS_SHORTS_FILE, "shorts"), (CACHE_FILE, "top_videos")):
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            for v in data.get(key) or []:
+                vid = v.get("id")
+                if not vid:
+                    continue
+                prev = merged.get(vid)
+                if not prev or int(v.get("views", 0)) >= int(prev.get("views", 0)):
+                    merged[vid] = {
+                        "id": vid,
+                        "title": v.get("title", ""),
+                        "description": v.get("description", ""),
+                        "published_at": v.get("published_at", ""),
+                        "url": v.get("url") or f"https://youtube.com/shorts/{vid}",
+                        "thumb_url": v.get("thumb_url") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                        "views": int(v.get("views", 0)),
+                        "likes": int(v.get("likes", 0)),
+                        "comments": int(v.get("comments", 0)),
+                        "tags": v.get("tags", []),
+                    }
+        except Exception:
+            pass
+    return merged
+
+
+def _fetch_channel_videos_zero_api(max_videos: int = 100) -> List[Dict]:
+    """Scan channel videos using 0 YouTube Data API units (public RSS + yt-dlp flat + local cache)."""
+    from .quota_manager import get_cached_channel_id
+    from .youtube_public import fetch_channel_rss_videos, fetch_channel_shorts_flat
+
+    by_id = _load_cached_channel_videos()
+    cid = get_cached_channel_id(youtube=None)
+
+    if cid:
+        # 1. Public Atom RSS: latest 15 videos with live views, likes, exact timestamps & descriptions
+        for v in fetch_channel_rss_videos(cid):
+            vid = v["id"]
+            prev = by_id.get(vid, {})
+            by_id[vid] = {
+                "id": vid,
+                "title": v.get("title") or prev.get("title", ""),
+                "description": v.get("description") or prev.get("description", ""),
+                "published_at": v.get("published_at") or prev.get("published_at", ""),
+                "url": v.get("url") or f"https://youtube.com/shorts/{vid}",
+                "thumb_url": v.get("thumb_url") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                "views": max(int(v.get("views", 0)), int(prev.get("views", 0))),
+                "likes": max(int(v.get("likes", 0)), int(prev.get("likes", 0))),
+                "comments": int(prev.get("comments", 0)),
+                "tags": prev.get("tags", []),
+            }
+
+        # 2. Public yt-dlp flat scan for additional recent Shorts if needed
+        if len(by_id) < max_videos:
+            for v in fetch_channel_shorts_flat(cid, max_videos=min(max_videos, 80)):
+                vid = v["id"]
+                if vid not in by_id:
+                    by_id[vid] = v
+
+    video_list = list(by_id.values())
+    video_list.sort(
+        key=lambda x: (x.get("views", 0), x.get("likes", 0), x.get("comments", 0), x.get("published_at", "")),
+        reverse=True,
+    )
+    return video_list[:max_videos]
+
+
+def fetch_channel_top_videos(max_videos: int = 100, use_api: Optional[bool] = None) -> List[Dict]:
+    """Fetch recent uploads from the channel and sort by views and likes.
+
+    By default in uploads-only API mode (`YOUTUBE_API_UPLOADS_ONLY=true`), uses
+    ZERO YouTube Data API units (public RSS + yt-dlp flat + cached stats) so all
+    API quota is reserved strictly for uploading Shorts.
+    """
+    from .quota_manager import is_uploads_only_api_mode
+
+    should_use_api = (not is_uploads_only_api_mode()) if use_api is None else bool(use_api)
+    if not should_use_api:
+        zero_api_list = _fetch_channel_videos_zero_api(max_videos=max_videos)
+        if zero_api_list:
+            print(f"[Channel Intelligence] Loaded {len(zero_api_list)} channel video(s) via zero-API RSS/cache (0 API units).")
+            return zero_api_list
+        # If local cache & RSS are completely empty, stay zero-API rather than draining quota
+        return []
+
     try:
         from .youtube_uploader import get_authenticated_service
+        from .quota_manager import (
+            classify_youtube_error,
+            get_cached_uploads_playlist_id,
+            record_api_quota_hit,
+            record_api_units,
+        )
         yt = get_authenticated_service()
         if not yt:
-            print("[Channel Intelligence] YouTube API not authenticated, skipping channel scan.")
-            return []
+            print("[Channel Intelligence] YouTube API not authenticated, falling back to zero-API scan.")
+            return _fetch_channel_videos_zero_api(max_videos=max_videos)
 
-        ch_resp = yt.channels().list(part="snippet,contentDetails,statistics", mine=True).execute()
-        if not ch_resp.get("items"):
+        uploads_playlist = get_cached_uploads_playlist_id(yt)
+        if not uploads_playlist:
             return []
-
-        channel_item = ch_resp["items"][0]
-        uploads_playlist = channel_item["contentDetails"]["relatedPlaylists"]["uploads"]
 
         # Paginate playlist items up to max_videos
         vid_ids: List[str] = []
@@ -43,6 +136,7 @@ def fetch_channel_top_videos(max_videos: int = 150) -> List[Dict]:
                 maxResults=batch_limit,
                 pageToken=next_page_token,
             ).execute()
+            record_api_units(1)
 
             batch_ids = [
                 item["contentDetails"]["videoId"]
@@ -64,6 +158,7 @@ def fetch_channel_top_videos(max_videos: int = 150) -> List[Dict]:
                 id=",".join(chunk_ids),
                 part="snippet,statistics",
             ).execute()
+            record_api_units(1)
 
             for v in vids_resp.get("items", []):
                 st = v.get("statistics", {})
@@ -95,8 +190,14 @@ def fetch_channel_top_videos(max_videos: int = 150) -> List[Dict]:
         return video_list
 
     except Exception as e:
+        try:
+            from .quota_manager import classify_youtube_error, record_api_quota_hit
+            if classify_youtube_error(str(e)) == "api_quota":
+                record_api_quota_hit()
+        except Exception:
+            pass
         print(f"[Channel Intelligence] Error fetching channel videos: {e}")
-        return []
+        return _fetch_channel_videos_zero_api(max_videos=max_videos)
 
 
 def get_channel_shorts_for_promotion(max_videos: int = 250) -> List[Dict]:
@@ -238,8 +339,8 @@ def get_channel_viral_insights(force_refresh: bool = False) -> Dict:
         except Exception:
             pass
 
-    print("\n🔍 [Channel Intelligence Scanner] Scanning your recent 200 videos for top-viewed winners...")
-    top_videos = fetch_channel_top_videos(max_videos=200)
+    print("\n🔍 [Channel Intelligence Scanner] Scanning your recent 100 videos for top-viewed winners...")
+    top_videos = fetch_channel_top_videos(max_videos=100)
     
     if not top_videos:
         return {}

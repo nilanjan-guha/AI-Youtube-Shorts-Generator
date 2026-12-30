@@ -2,9 +2,10 @@
 import os
 import json
 import time
-from typing import Dict, List
+from typing import Dict, List, Optional
 from pipeline.youtube_uploader import get_authenticated_service
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
+from pipeline.quota_manager import is_uploads_only_api_mode, record_api_units
 
 OUTPUT_JSON = os.path.join("docs", "data", "shorts.json")
 INSIGHTS_JSON = os.path.join("data", "channel_insights.json")
@@ -23,8 +24,16 @@ def _infer_category(title: str, tags: List[str] = None) -> str:
     return "AI & Robotics"
 
 
-def export_site_data(limit: int = 120) -> Dict:
-    """Fetch live YouTube channel stats, top Shorts, latest uploads & AI insights into docs/data/shorts.json."""
+def export_site_data(
+    limit: int = 120,
+    preloaded_shorts: Optional[List[Dict]] = None,
+    use_api_stats: Optional[bool] = None,
+) -> Dict:
+    """Export channel stats, top Shorts, latest uploads & AI insights into docs/data/shorts.json.
+
+    In default uploads-only API mode, uses 0 YouTube Data API units (preserves previous
+    subscriber/view counters and uses preloaded or zero-API RSS/cache Shorts).
+    """
     stats_payload = {
         "channel_name": "ByteWave AI",
         "channel_handle": "@ByteWaveDaily",
@@ -36,21 +45,39 @@ def export_site_data(limit: int = 120) -> Dict:
         "updated_at": time.strftime("%Y-%m-%d %H:%M IST"),
     }
 
-    yt = get_authenticated_service()
-    if yt:
+    # Preserve existing channel stats when avoiding YouTube API read calls
+    if os.path.exists(OUTPUT_JSON):
         try:
-            ch = yt.channels().list(part="snippet,statistics", mine=True).execute()
-            if ch.get("items"):
-                item = ch["items"][0]
-                st = item.get("statistics", {})
-                stats_payload["channel_name"] = item["snippet"].get("title", "ByteWave AI")
-                stats_payload["subscribers"] = int(st.get("subscriberCount", 0))
-                stats_payload["total_views"] = int(st.get("viewCount", 0))
-                stats_payload["video_count"] = int(st.get("videoCount", 0))
-        except Exception as e:
-            print(f"[Site Exporter] Stats fetch note: {e}")
+            with open(OUTPUT_JSON, "r", encoding="utf-8") as f:
+                prev_ch = json.load(f).get("channel") or {}
+            for k in ("channel_name", "subscribers", "total_views", "video_count"):
+                if prev_ch.get(k):
+                    stats_payload[k] = prev_ch[k]
+        except Exception:
+            pass
 
-    raw_shorts: List[Dict] = get_channel_shorts_for_promotion(max_videos=400)
+    should_call_api = (not is_uploads_only_api_mode()) if use_api_stats is None else bool(use_api_stats)
+    if should_call_api:
+        yt = get_authenticated_service()
+        if yt:
+            try:
+                ch = yt.channels().list(part="snippet,statistics", mine=True).execute()
+                record_api_units(1)
+                if ch.get("items"):
+                    item = ch["items"][0]
+                    st = item.get("statistics", {})
+                    stats_payload["channel_name"] = item["snippet"].get("title", "ByteWave AI")
+                    stats_payload["subscribers"] = int(st.get("subscriberCount", 0))
+                    stats_payload["total_views"] = int(st.get("viewCount", 0))
+                    stats_payload["video_count"] = int(st.get("videoCount", 0))
+            except Exception as e:
+                print(f"[Site Exporter] Stats fetch note: {e}")
+
+    raw_shorts: List[Dict] = (
+        list(preloaded_shorts)
+        if preloaded_shorts is not None
+        else get_channel_shorts_for_promotion(max_videos=200)
+    )
     top_half = raw_shorts[: limit // 2]
     latest_sorted = sorted(raw_shorts, key=lambda x: x.get("published_at", ""), reverse=True)
 

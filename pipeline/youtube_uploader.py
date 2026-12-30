@@ -7,6 +7,7 @@ Features:
 """
 import os
 import sys
+import hashlib
 from typing import List, Optional
 
 from googleapiclient.discovery import build
@@ -14,6 +15,8 @@ from googleapiclient.http import MediaFileUpload
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
+
+from .quota_manager import classify_youtube_error, record_api_quota_hit, record_api_units
 
 # Scopes needed to upload videos AND post/pin comments
 SCOPES = [
@@ -62,12 +65,25 @@ def upload_video(
     category_id: str = "22",
     privacy_status: str = "private",
     language: str = "en",
+    publish_at: Optional[str] = None,
 ) -> str:
-    """Upload an MP4 video file to YouTube channel with matched audio/metadata language."""
+    """Upload an MP4 video file to YouTube channel with matched audio/metadata language.
+
+    If `publish_at` (ISO-8601 UTC string, e.g. '2026-12-31T14:00:00Z') is provided,
+    YouTube requires `privacyStatus='private'` and automatically publishes at that time.
+    """
     tags = tags or ["Shorts"]
     clean_lang = str(language or "en").lower().strip()[:2]
     if clean_lang not in ("en", "hi"):
         clean_lang = "en"
+
+    status_block = {
+        "privacyStatus": "private" if publish_at else privacy_status,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at:
+        status_block["publishAt"] = publish_at
+
     body = {
         "snippet": {
             "title": title[:100],
@@ -77,10 +93,7 @@ def upload_video(
             "defaultLanguage": clean_lang,
             "defaultAudioLanguage": clean_lang,
         },
-        "status": {
-            "privacyStatus": privacy_status,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_block,
     }
 
     media = MediaFileUpload(file_path, mimetype="video/mp4", resumable=True)
@@ -96,30 +109,32 @@ def upload_video(
 
 
 def set_thumbnail(youtube, video_id: str, thumbnail_path: str) -> bool:
-    """Set custom thumbnail for an uploaded YouTube video."""
+    """Set custom thumbnail for an uploaded YouTube video (costs 50 general quota units)."""
     if not os.path.exists(thumbnail_path):
         return False
     try:
         media = MediaFileUpload(thumbnail_path, mimetype="image/jpeg", resumable=True)
         request = youtube.thumbnails().set(videoId=video_id, media_body=media)
         request.execute()
+        record_api_units(50)
         print(f" -> Custom thumbnail set successfully for video: {video_id}")
         return True
     except Exception as e:
-        print(f" -> Could not set custom thumbnail for {video_id}: {e}")
+        err_str = str(e)
+        if classify_youtube_error(err_str) == "api_quota":
+            record_api_quota_hit()
+        print(f" -> Could not set custom thumbnail for {video_id}: {err_str}")
         return False
 
 
 def post_pinned_comment(youtube, video_id: str, comment_text: str, is_short: bool = True) -> Optional[str]:
-    """Post a top-level comment on the video and pin it to drive engagement.
-    
-    Pinned comments are the #1 conversion driver on YouTube:
-      - They are always visible at the top of the comment section
-      - Drive subscribe + bell clicks
-      - Create engagement loop (viewers respond to pinned comment)
+    """Post a top-level engagement comment on the video (costs 50 general quota units).
+
+    Note: YouTube Data API v3 does NOT have an endpoint to pin comments. The previous
+    `comments.setModerationStatus(moderationStatus='published')` call was a no-op that
+    burned 50 extra quota units on every upload and has been removed.
     """
     try:
-        # Post comment
         request = youtube.commentThreads().insert(
             part="snippet",
             body={
@@ -134,48 +149,53 @@ def post_pinned_comment(youtube, video_id: str, comment_text: str, is_short: boo
             },
         )
         response = request.execute()
+        record_api_units(50)
         comment_id = response["snippet"]["topLevelComment"]["id"]
         print(f" -> Posted engagement comment on video {video_id}")
-
-        # Pin the comment (this makes it the first thing every viewer sees)
-        try:
-            youtube.comments().setModerationStatus(
-                id=comment_id,
-                moderationStatus="published",
-                banAuthor=False,
-            ).execute()
-        except Exception:
-            # setModerationStatus may not work for pinning on all accounts
-            # The comment is still posted — just not pinned
-            pass
-
         return comment_id
     except Exception as e:
-        print(f" -> Could not post pinned comment for {video_id}: {e}")
+        err_str = str(e)
+        if classify_youtube_error(err_str) == "api_quota":
+            record_api_quota_hit()
+        print(f" -> Could not post engagement comment for {video_id}: {err_str}")
         return None
 
 
-def generate_engagement_comment(title: str, is_short: bool = True) -> str:
-    """Generate a high-converting pinned comment that drives subscribers and engagement.
-    
-    Uses proven psychological triggers:
-    1. Call to action (Subscribe + Bell)
-    2. Question hook (drives replies)
-    3. Social proof cue
-    4. Emoji visual anchors
-    """
+def generate_engagement_comment(
+    title: str,
+    is_short: bool = True,
+    debate_question: Optional[str] = None,
+) -> str:
+    """Generate a unique, topic-specific comment to avoid copy-paste spam patterns."""
+    clean_title = (
+        (title or "")
+        .replace("#Shorts", "")
+        .replace("#shorts", "")
+        .replace("#Viral", "")
+        .strip()
+    )
+    question = (debate_question or "").strip()
+    idx = int(hashlib.sha256((clean_title or "default").encode("utf-8")).hexdigest(), 16)
+
     if is_short:
-        return (
-            f"🔥 Did this blow your mind? Drop a 🤯 if YES!\n\n"
-            f"👉 SUBSCRIBE to @ByteWaveDaily + 🔔 Bell for daily mind-bending Shorts!\n"
-            f"🌐 Check the description for our Top Shorts AI Hub link!\n\n"
-            f"💬 What topic should I cover NEXT? Comment below — I read EVERY single one! 👇"
-        )
-    else:
-        return (
-            f"🚀 If you made it this far, you're already ahead of 99% of people!\n\n"
-            f"👉 SUBSCRIBE + 🔔 Hit that Bell so you never miss an episode!\n\n"
-            f"💬 What was YOUR biggest takeaway? Drop it in the comments — "
-            f"best comment gets pinned! 📌\n\n"
-            f"🔗 Share this with a friend who needs to hear this!"
-        )
+        if question:
+            templates = [
+                f"{question}\n\nCurious to hear your take on this!",
+                f"Quick question on \"{clean_title[:65]}\": {question}",
+                f"{question} Drop your thoughts below!",
+                f"What's your honest take? {question}",
+            ]
+            return templates[idx % len(templates)]
+
+        templates = [
+            f"What surprised you most about {clean_title[:65]}? Let me know below!",
+            f"Do you think this is overhyped or actually game-changing? ({clean_title[:60]})",
+            f"Would you want a deeper breakdown on {clean_title[:65]}? Tell me in the replies.",
+            f"Agree or disagree with what happened in this clip? Share your view below!",
+        ]
+        return templates[idx % len(templates)]
+
+    return (
+        f"What was your biggest takeaway from \"{clean_title[:70]}\"? "
+        f"Drop your thoughts in the comments!"
+    )

@@ -7,10 +7,13 @@
 """
 import os
 import sys
+import json
 import shutil
 import glob
 import time
+import random
 import argparse
+from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 
 # Ensure UTF-8 on Windows
@@ -21,12 +24,200 @@ if hasattr(sys.stderr, "reconfigure"):
 
 import yt_dlp
 from shorts_generator import generate_shorts
-from .youtube_uploader import get_authenticated_service, upload_video, set_thumbnail, post_pinned_comment, generate_engagement_comment
+from .youtube_uploader import (
+    get_authenticated_service,
+    upload_video,
+    set_thumbnail,
+    post_pinned_comment,
+    generate_engagement_comment,
+)
+from .quota_manager import (
+    YouTubeLimitError,
+    check_can_upload_before_cycle,
+    classify_youtube_error,
+    format_duration,
+    format_local_wake_time,
+    get_cached_channel_id,
+    get_cached_uploads_playlist_id,
+    is_uploads_only_api_mode,
+    mark_titles_synced,
+    record_api_quota_hit,
+    record_api_units,
+    record_upload_limit_hit,
+    record_upload_success,
+    should_sync_titles,
+)
+from .youtube_public import (
+    enhanced_search_youtube,
+    fetch_channel_rss_videos,
+)
 from .devto_promoter import publish_short_to_devto
 
 
 HISTORY_FILE = os.path.join("data", "history.json") if os.path.exists("data") else "history.json"
 UPLOADED_TITLES_FILE = os.path.join("data", "uploaded_titles.json") if os.path.exists("data") else "uploaded_titles.json"
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        raw = os.getenv(name)
+        return int(raw.strip()) if raw and raw.strip() else default
+    except Exception:
+        return default
+
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        raw = os.getenv(name)
+        return float(raw.strip()) if raw and raw.strip() else default
+    except Exception:
+        return default
+
+
+def _delete_file_quiet(path: Optional[str], label: str = "file"):
+    if path and os.path.exists(path):
+        try:
+            os.remove(path)
+            print(f" -> Cleaned {label}: {path}")
+        except Exception as e:
+            print(f" -> Could not delete {label} ({path}): {e}")
+
+
+def _manifest_path(output_dir: str = "output") -> str:
+    return os.path.join(output_dir, "pending_uploads.json")
+
+
+def _load_pending_manifest(output_dir: str = "output") -> Dict[str, Dict]:
+    mpath = _manifest_path(output_dir)
+    if not os.path.exists(mpath):
+        return {}
+    try:
+        with open(mpath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_pending_manifest(output_dir: str, manifest: Dict[str, Dict]):
+    mpath = _manifest_path(output_dir)
+    if not manifest:
+        if os.path.exists(mpath):
+            try:
+                os.remove(mpath)
+            except Exception:
+                pass
+        return
+    try:
+        os.makedirs(output_dir, exist_ok=True)
+        tmp = f"{mpath}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, mpath)
+    except Exception as e:
+        print(f"[Manifest] Could not save pending uploads manifest: {e}")
+
+
+def _remove_from_manifest(output_dir: str, clip_path: str):
+    manifest = _load_pending_manifest(output_dir)
+    key = os.path.basename(clip_path)
+    if key in manifest:
+        del manifest[key]
+        _save_pending_manifest(output_dir, manifest)
+
+
+def _slice_srt_for_clip(full_srt_text: str, clip_idx: int, total_clips: int) -> str:
+    """Extract a distinct dialogue chunk from an SRT file for each leftover clip."""
+    import re
+    lines = []
+    for raw_line in (full_srt_text or "").splitlines():
+        s = raw_line.strip()
+        if not s or s.isdigit() or "-->" in s:
+            continue
+        lines.append(re.sub(r"<[^>]+>", "", s))
+    joined = " ".join(lines).strip()
+    if not joined:
+        return ""
+    total = max(1, total_clips)
+    chunk_size = max(250, len(joined) // total)
+    start = min(max(0, (clip_idx - 1) * chunk_size), max(0, len(joined) - 250))
+    return joined[start : start + 700].strip()
+
+
+def _pace_before_next_upload(upload_delay_seconds: int, uploaded_so_far: int, next_idx: int, total: int):
+    """Add human-like pacing between consecutive Shorts uploads to prevent YouTube anti-spam throttling."""
+    if uploaded_so_far <= 0 or upload_delay_seconds <= 0:
+        return
+    jitter = random.randint(-10, 15) if upload_delay_seconds >= 30 else 0
+    wait_s = max(5, upload_delay_seconds + jitter)
+    print(f"\n⏳ [Anti-Spam Pacing] Waiting {wait_s}s before uploading Short #{next_idx}/{total}...")
+    remaining = wait_s
+    while remaining > 0:
+        step = min(15, remaining)
+        time.sleep(step)
+        remaining -= step
+
+
+def _compute_publish_at(slot_offset: int, spacing_hours: float) -> Optional[str]:
+    """Return an ISO-8601 UTC publishAt timestamp spaced `spacing_hours` apart, or None for immediate."""
+    if spacing_hours <= 0:
+        return None
+    # Start first scheduled Short 15 minutes from now, then space each subsequent Short by spacing_hours
+    target = datetime.now(timezone.utc) + timedelta(minutes=15) + timedelta(hours=spacing_hours * slot_offset)
+    return target.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _raise_youtube_limit_error(youtube, err_str: str, context: str = "upload"):
+    """Classify and raise a structured YouTubeLimitError with accurate wait time."""
+    kind = classify_youtube_error(err_str)
+    if kind == "upload_limit":
+        wait_s = record_upload_limit_hit(youtube)
+        wake_str = format_local_wake_time(wait_s)
+        print(
+            f"\n[Channel Upload Limit] YouTube returned `uploadLimitExceeded` during {context}.\n"
+            f" -> This is a per-channel rolling 24-hour cap (NOT Google Cloud API quota).\n"
+            f" -> Next upload slot is expected in ~{format_duration(wait_s)} (around {wake_str}).\n"
+            f" -> Tip: Check YouTube Studio -> Settings -> Channel -> Feature eligibility -> Advanced features."
+        )
+        raise YouTubeLimitError(
+            kind="upload_limit",
+            message=f"YouTube uploadLimitExceeded (rolling 24h channel cap). Next slot in ~{format_duration(wait_s)} ({wake_str}).",
+            wait_seconds=wait_s,
+            raw_error=err_str,
+        )
+    if kind == "api_quota":
+        wait_s = record_api_quota_hit()
+        wake_str = format_local_wake_time(wait_s)
+        print(
+            f"\n[API Quota Alert] Google Cloud YouTube Data API daily quota exhausted (`quotaExceeded`) during {context}.\n"
+            f" -> Resets at midnight Pacific Time in ~{format_duration(wait_s)} (around {wake_str})."
+        )
+        raise YouTubeLimitError(
+            kind="api_quota",
+            message=f"YouTube Data API quotaExceeded. Resets at midnight PT in ~{format_duration(wait_s)} ({wake_str}).",
+            wait_seconds=wait_s,
+            raw_error=err_str,
+        )
+    if kind == "rate_limit":
+        wait_s = 1800.0  # 30-minute cool-down on burst rate limit
+        wake_str = format_local_wake_time(wait_s)
+        print(
+            f"\n[Rate Limit Alert] YouTube temporary rate limit (`rateLimitExceeded`) during {context}.\n"
+            f" -> Cooling down for {format_duration(wait_s)} (until {wake_str})."
+        )
+        raise YouTubeLimitError(
+            kind="rate_limit",
+            message=f"YouTube rateLimitExceeded. Cooling down for {format_duration(wait_s)}.",
+            wait_seconds=wait_s,
+            raw_error=err_str,
+        )
 
 _BANNED_GENERIC_TITLES = {
     "mind blowing discovery",
@@ -66,11 +257,15 @@ def _is_generic_or_duplicate_title(title: str, seen_titles: set) -> bool:
     return False
 
 
-def _load_uploaded_titles(youtube=None) -> set:
-    """Load persisted normalized titles and merge recent titles from the live YouTube channel."""
-    import json
+def _load_uploaded_titles(youtube=None, force_sync: bool = False) -> set:
+    """Load persisted normalized titles and sync recent titles via ZERO-API public RSS.
+
+    Uses 0 YouTube Data API units in default uploads-only mode, leaving all API quota
+    strictly for uploading Shorts.
+    """
     titles = set()
-    if os.path.exists(UPLOADED_TITLES_FILE):
+    file_exists = os.path.exists(UPLOADED_TITLES_FILE)
+    if file_exists:
         try:
             with open(UPLOADED_TITLES_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -78,18 +273,48 @@ def _load_uploaded_titles(youtube=None) -> set:
                     titles.update(_normalize_title(x) for x in data if x)
         except Exception:
             pass
-    if youtube:
-        try:
-            ch = youtube.channels().list(part="contentDetails", mine=True).execute()
-            if ch.get("items"):
-                up = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-                pl = youtube.playlistItems().list(playlistId=up, part="snippet", maxResults=50).execute()
-                for item in pl.get("items", []):
-                    norm = _normalize_title(item.get("snippet", {}).get("title", ""))
+
+    if force_sync or not file_exists or should_sync_titles():
+        synced_any = False
+
+        # 1. Primary path: ZERO-API official YouTube public Atom RSS feed (0 quota units)
+        cid = get_cached_channel_id(youtube if not is_uploads_only_api_mode() else None)
+        if cid:
+            rss_videos = fetch_channel_rss_videos(cid)
+            if rss_videos:
+                for v in rss_videos:
+                    norm = _normalize_title(v.get("title", ""))
                     if norm:
                         titles.add(norm)
-        except Exception as e:
-            print(f"[Title Guard] Could not sync live channel titles: {e}")
+                synced_any = True
+
+        # 2. Optional API fallback ONLY when uploads-only mode is explicitly disabled
+        if not synced_any and youtube and not is_uploads_only_api_mode():
+            try:
+                up = get_cached_uploads_playlist_id(youtube)
+                if up:
+                    pl = youtube.playlistItems().list(playlistId=up, part="snippet", maxResults=50).execute()
+                    record_api_units(1)
+                    for item in pl.get("items", []):
+                        norm = _normalize_title(item.get("snippet", {}).get("title", ""))
+                        if norm:
+                            titles.add(norm)
+                    synced_any = True
+            except Exception as e:
+                if classify_youtube_error(str(e)) == "api_quota":
+                    record_api_quota_hit()
+                print(f"[Title Guard] Could not sync live channel titles: {e}")
+
+        if synced_any:
+            mark_titles_synced()
+            try:
+                parent = os.path.dirname(UPLOADED_TITLES_FILE)
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                with open(UPLOADED_TITLES_FILE, "w", encoding="utf-8") as f:
+                    json.dump(sorted(titles), f, indent=2, ensure_ascii=False)
+            except Exception:
+                pass
     return titles
 
 
@@ -154,92 +379,51 @@ _FALLBACK_QUERIES = [
 
 
 def search_youtube_videos(query: str, max_results: int = 10, min_duration: int = 240, max_duration: int = 2100, _depth: int = 0) -> List[Dict]:
-    """Search YouTube and discover related recommended videos (4 to 35 mins) that haven't been used before.
-    
+    """Enhanced ZERO-API YouTube search (0 YouTube Data API units).
+
+    Uses YouTube's native duration & freshness search filters (`4-20 min` + `This Month` /
+    `This Year` / `Relevance`) via `yt-dlp` flat extraction, filters live streams/music/noise,
+    scores candidates by views + freshness + speech-dense duration, and caches results locally.
+
     3-tier fallback system:
-      1. Primary search for the exact query
-      2. Broadened search with 'podcast hindi' appended
-      3. Guaranteed fallback from a curated list of always-available channels
+      1. Enhanced zero-API search for the exact query
+      2. Broadened niche-aligned search with 'explained' appended
+      3. Guaranteed fallback from curated tight-niche queries
     """
-    print(f"\n[Search] Searching YouTube & related recommendations for '{query}' ({min_duration//60}-{max_duration//60} mins)...")
+    print(f"\n[Zero-API Search] Finding best unused videos for '{query}' ({min_duration//60}-{max_duration//60} mins, 0 API units)...")
     used_ids = get_used_video_ids()
-    
-    js_runtimes = {}
-    for rt in ("node", "deno", "bun", "quickjs"):
-        if shutil.which(rt):
-            js_runtimes[rt] = {}
 
-    ydl_opts = {
-        "quiet": True,
-        "no_warnings": True,
-        "extract_flat": True,
-        "skip_download": True,
-        "js_runtimes": js_runtimes,
-    }
-    
-    found_videos = []
-    try:
-        import urllib.parse
-        search_url = f"https://www.youtube.com/results?search_query={urllib.parse.quote_plus(query)}&sp=CAI%253D"
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            # Use YouTube's 'Sort by: Upload date' (sp=CAI%3D) to fetch the LATEST uploaded videos first
-            result = ydl.extract_info(search_url, download=False)
-            entries = result.get("entries", []) if result else []
-            
-            for entry in entries:
-                vid = entry.get("id")
-                if not vid or vid in used_ids:
-                    continue
-                
-                # In extract_flat mode, duration and view_count are already extracted instantly!
-                duration = entry.get("duration")
-                view_count = int(entry.get("view_count") or 0)
-                title = entry.get("title") or "Viral Video"
-                upload_date = entry.get("upload_date") or ""
-                
-                # If flat extract didn't get duration, fetch with flat detail
-                if not duration:
-                    try:
-                        detail = ydl.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
-                        duration = detail.get("duration")
-                        view_count = int(detail.get("view_count") or view_count)
-                        title = detail.get("title") or title
-                        upload_date = detail.get("upload_date") or upload_date
-                    except Exception:
-                        continue
-                
-                if duration and min_duration <= duration <= max_duration:
-                    date_label = f" | {upload_date}" if upload_date else ""
-                    print(f" -> Found latest match: [{duration//60}m {duration%60}s | {view_count:,} views{date_label}] {title[:55]}...")
-                    found_videos.append({
-                        "id": vid,
-                        "title": title,
-                        "duration": duration,
-                        "view_count": view_count,
-                        "upload_date": upload_date,
-                        "url": f"https://www.youtube.com/watch?v={vid}",
-                    })
-                    if len(found_videos) >= max_results * 2:
-                        break
-    except Exception as e:
-        print(f" -> Search error: {e}")
+    found_videos = enhanced_search_youtube(
+        query=query,
+        used_ids=used_ids,
+        max_results=max_results,
+        min_duration=min_duration,
+        max_duration=max_duration,
+    )
 
-    # TIER 2: Broaden the query with 'podcast hindi'
-    if not found_videos and _depth == 0 and "podcast" not in query.lower():
-        print(f" -> No results for '{query}'. Tier 2: broadening search...")
-        return search_youtube_videos(f"{query} podcast hindi", max_results=max_results,
-                                      min_duration=min_duration, max_duration=max_duration, _depth=1)
+    # TIER 2: Broaden query cleanly within niche (avoids off-niche results)
+    if not found_videos and _depth == 0 and "explained" not in query.lower():
+        print(f" -> No unused matches for '{query}'. Tier 2: broadening with 'explained'...")
+        return search_youtube_videos(
+            f"{query} explained",
+            max_results=max_results,
+            min_duration=min_duration,
+            max_duration=max_duration,
+            _depth=1,
+        )
 
-    # TIER 3: Guaranteed fallback — pick a random query from curated always-popular channels
+    # TIER 3: Guaranteed fallback from curated tight-niche queries
     if not found_videos and _depth <= 1:
-        import random
         fallback_q = random.choice(_FALLBACK_QUERIES)
         print(f" -> Tier 3 guaranteed fallback: '{fallback_q}'")
-        return search_youtube_videos(fallback_q, max_results=max_results,
-                                      min_duration=min_duration, max_duration=max_duration, _depth=2)
-                    
-    # Keep the latest videos first (ytsearchdate order), using upload_date and view_count as tiebreakers
-    found_videos.sort(key=lambda x: (x.get("upload_date", ""), x.get("view_count", 0)), reverse=True)
+        return search_youtube_videos(
+            fallback_q,
+            max_results=max_results,
+            min_duration=min_duration,
+            max_duration=max_duration,
+            _depth=2,
+        )
+
     return found_videos[:max_results]
 
 
@@ -301,7 +485,7 @@ def cleanup_storage(source_paths: List[str], clips: List[Dict], thumbnails: Opti
 
     # Also clean any leftover temporary subclips/artifacts in output folder
     if os.path.exists(output_dir):
-        for pattern in ["subclip_*.mp4", "source_*.*", "clip_*.mp4", "short_*.mp4", "thumb_short_*.jpg"]:
+        for pattern in ["subclip_*.mp4", "source_*.*", "clip_*.mp4", "short_*.mp4", "thumb_short_*.jpg", "pending_uploads.json"]:
             for f in glob.glob(os.path.join(output_dir, pattern)):
                 try:
                     os.remove(f)
@@ -311,85 +495,137 @@ def cleanup_storage(source_paths: List[str], clips: List[Dict], thumbnails: Opti
     print("[Cleanup] Done. All video storage reclaimed.")
 
 
-def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status: str = "public"):
-    """Check if any pre-existing short_*.mp4 files are inside output_dir before starting a new run.
-    If found:
-      1. Authenticate with YouTube
-      2. Upload each leftover Short
-      3. Set custom thumbnail and post pinned comment if present
-      4. Delete the uploaded shorts and thumbnails immediately from disk
+def upload_and_clean_leftover_shorts(
+    output_dir: str = "output",
+    privacy_status: str = "public",
+    youtube=None,
+    upload_delay_seconds: Optional[int] = None,
+    max_daily_uploads: Optional[int] = None,
+    schedule_spacing_hours: Optional[float] = None,
+):
+    """Upload any un-uploaded leftover short_*.mp4 files from a prior paused cycle safely.
+
+    Improvements:
+      - Checks rolling-24h limit & API quota BEFORE attempting uploads (no wasted calls)
+      - Reuses exact saved metadata from `output/pending_uploads.json` when available
+        (never re-uploads clips that were already uploaded & deleted!)
+      - Deletes stale large `source_*.mp4` immediately to reclaim disk space
+      - Deletes each short & updates the manifest immediately after successful upload
+      - Spaces uploads cleanly to avoid YouTube anti-spam throttling
     """
     if not os.path.exists(output_dir):
         return
+
+    # Always reclaim any stale 300MB+ source video left over from an interrupted cycle
+    for stale_src in glob.glob(os.path.join(output_dir, "source_*.mp4")) + glob.glob(os.path.join(output_dir, "source_*.webm")) + glob.glob(os.path.join(output_dir, "source_*.mkv")):
+        _delete_file_quiet(stale_src, "stale source video")
 
     leftover_shorts = sorted(glob.glob(os.path.join(output_dir, "short_*.mp4")))
     # Exclude any intermediate ffmpeg temporary files
     leftover_shorts = [f for f in leftover_shorts if not f.endswith(".silent.mp4") and not f.endswith(".cut.mp4")]
 
     if not leftover_shorts:
+        # Clean empty/stale manifest if no clips remain
+        _save_pending_manifest(output_dir, {})
         return
 
     print("\n" + "=" * 70)
-    print(f"📦 [Leftover Shorts Detected] Found {len(leftover_shorts)} existing short(s) in '{output_dir}/'")
-    print("Uploading leftover shorts to YouTube first before generating new ones...")
+    print(f"📦 [Leftover Shorts Detected] Found {len(leftover_shorts)} queued short(s) in '{output_dir}/'")
+    print("Uploading queued leftover shorts to YouTube first before generating new ones...")
     print("=" * 70)
 
-    youtube = get_authenticated_service()
+    if youtube is None:
+        youtube = get_authenticated_service()
     if not youtube:
         print("[Saved Locally] YouTube OAuth not available — keeping existing leftover Short(s) in 'output/'.")
         return
 
+    eff_delay = _env_int("UPLOAD_DELAY_SECONDS", 120) if upload_delay_seconds is None else max(0, int(upload_delay_seconds))
+    eff_max_daily = _env_int("MAX_DAILY_UPLOADS", 0) if max_daily_uploads is None else max(0, int(max_daily_uploads))
+    eff_schedule_hrs = _env_float("SCHEDULE_SPACING_HOURS", 0.0) if schedule_spacing_hours is None else max(0.0, float(schedule_spacing_hours))
+    enable_thumb = _env_bool("ENABLE_SHORTS_THUMBNAIL", False)
+    enable_comment = _env_bool("ENABLE_AUTO_COMMENT", False)
+
+    # Pre-flight quota & rolling-24h gate BEFORE attempting any upload
+    can_upload, status_msg, wait_s, _ = check_can_upload_before_cycle(
+        youtube=youtube, max_daily_uploads=eff_max_daily
+    )
+    print(f"[Quota Check] {status_msg}")
+    if not can_upload:
+        kind = "api_quota" if "api daily quota" in status_msg.lower() else "upload_limit"
+        raise YouTubeLimitError(kind=kind, message=status_msg, wait_seconds=wait_s)
+
     seen_titles = _load_uploaded_titles(youtube)
+    manifest = _load_pending_manifest(output_dir)
     srt_files = sorted(glob.glob(os.path.join(output_dir, "source_*.srt")))
-    srt_context = ""
+    full_srt_text = ""
     if srt_files:
         try:
             with open(srt_files[0], "r", encoding="utf-8", errors="ignore") as f:
-                srt_context = f.read(1200)
+                full_srt_text = f.read()
         except Exception:
-            srt_context = ""
+            full_srt_text = ""
 
+    uploaded_count = 0
     for idx, clip_path in enumerate(leftover_shorts, 1):
         if not os.path.exists(clip_path) or os.path.getsize(clip_path) == 0:
-            try:
-                if os.path.exists(clip_path):
-                    os.remove(clip_path)
-            except Exception:
-                pass
+            _delete_file_quiet(clip_path, "empty clip")
+            _remove_from_manifest(output_dir, clip_path)
             continue
 
         filename = os.path.basename(clip_path)
         num_str = "".join([c for c in filename if c.isdigit()]) or f"{idx:02d}"
         thumb_candidate = os.path.join(output_dir, f"thumb_short_{num_str}.jpg")
 
-        # Require real context from SRT if available; never invent a generic hardcoded title
-        leftover_ctx = srt_context.strip() if srt_context.strip() else ""
-        if not leftover_ctx:
-            print(f" -> [Leftover Skip] '{filename}' has no transcript metadata; skipping to avoid generic duplicate title.")
-            try:
-                os.remove(clip_path)
-            except Exception:
-                pass
-            continue
+        saved_entry = manifest.get(filename)
+        if saved_entry and saved_entry.get("title") and saved_entry.get("description"):
+            meta = {
+                "title": saved_entry["title"],
+                "description": saved_entry["description"],
+                "tags": saved_entry.get("tags") or ["Shorts"],
+                "debate_question": saved_entry.get("debate_question", ""),
+            }
+            clip_lang = saved_entry.get("language") or _detect_clip_language(meta["title"])
+            if saved_entry.get("thumb_path"):
+                thumb_candidate = saved_entry["thumb_path"]
+            print(f" -> [Manifest] Loaded saved metadata for '{filename}': '{meta['title']}'")
+        else:
+            # Slice a DISTINCT SRT dialogue segment for this clip so leftovers don't all get the same title
+            leftover_ctx = _slice_srt_for_clip(full_srt_text, idx, len(leftover_shorts))
+            if not leftover_ctx:
+                print(f" -> [Leftover Skip] '{filename}' has no manifest or transcript metadata; removing to avoid generic duplicate title.")
+                _delete_file_quiet(clip_path, "unlabeled leftover clip")
+                continue
 
-        meta = generate_dynamic_metadata(
-            content_text=f"Clip {num_str} excerpt: {leftover_ctx[:500]}",
-            original_title=leftover_ctx[:65],
-            is_short=True,
-            clip_index=idx,
-            seen_titles=seen_titles,
-        )
+            meta = generate_dynamic_metadata(
+                content_text=f"Clip {num_str} excerpt: {leftover_ctx[:600]}",
+                original_title=leftover_ctx[:65],
+                is_short=True,
+                clip_index=idx,
+                seen_titles=seen_titles,
+            )
+            clip_lang = _detect_clip_language(leftover_ctx + " " + meta["title"])
 
         if _is_generic_or_duplicate_title(meta["title"], seen_titles):
             print(f" -> [Title Guard] Rejected generic/duplicate leftover title: '{meta['title']}'. Removing '{filename}'.")
-            try:
-                os.remove(clip_path)
-            except Exception:
-                pass
+            _delete_file_quiet(clip_path, "duplicate leftover clip")
+            _delete_file_quiet(thumb_candidate, "thumbnail")
+            manifest.pop(filename, None)
+            _remove_from_manifest(output_dir, clip_path)
             continue
 
-        clip_lang = _detect_clip_language(leftover_ctx + " " + meta["title"])
-        print(f"\n[Upload Leftover] Uploading {filename} (#{idx}/{len(leftover_shorts)}, lang={clip_lang}) to YouTube: '{meta['title']}'...")
+        # Re-check daily/rolling cap before each upload in the batch
+        can_next, next_msg, next_wait, _ = check_can_upload_before_cycle(
+            youtube=None, max_daily_uploads=eff_max_daily, sync_if_stale=False
+        )
+        if not can_next:
+            kind = "api_quota" if "api daily quota" in next_msg.lower() else "upload_limit"
+            raise YouTubeLimitError(kind=kind, message=next_msg, wait_seconds=next_wait)
+
+        _pace_before_next_upload(eff_delay, uploaded_count, idx, len(leftover_shorts))
+        publish_at = _compute_publish_at(uploaded_count, eff_schedule_hrs)
+        sched_note = f", scheduled={publish_at}" if publish_at else ""
+        print(f"\n[Upload Leftover] Uploading {filename} (#{idx}/{len(leftover_shorts)}, lang={clip_lang}{sched_note}) to YouTube: '{meta['title']}'...")
         try:
             video_id = upload_video(
                 youtube,
@@ -399,47 +635,57 @@ def upload_and_clean_leftover_shorts(output_dir: str = "output", privacy_status:
                 tags=meta["tags"],
                 privacy_status=privacy_status,
                 language=clip_lang,
+                publish_at=publish_at,
             )
+            uploaded_count += 1
+            record_upload_success()
             _save_uploaded_title(meta["title"], seen_titles)
             print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
 
-            if os.path.exists(thumb_candidate):
+            # Delete uploaded clip immediately & remove from manifest BEFORE post-upload extras
+            # so a post-upload error can NEVER cause a duplicate re-upload!
+            _delete_file_quiet(clip_path, "uploaded short")
+            manifest.pop(filename, None)
+            _remove_from_manifest(output_dir, clip_path)
+
+            if enable_thumb and os.path.exists(thumb_candidate):
                 set_thumbnail(youtube, video_id, thumb_candidate)
-                try:
-                    os.remove(thumb_candidate)
-                    print(f" -> Cleaned thumbnail: {thumb_candidate}")
-                except Exception:
-                    pass
+            _delete_file_quiet(thumb_candidate, "thumbnail")
 
-            comment_text = generate_engagement_comment(meta["title"], is_short=True)
-            post_pinned_comment(youtube, video_id, comment_text, is_short=True)
-
-            # Delete the short immediately after successful upload
-            os.remove(clip_path)
-            print(f" -> Cleaned uploaded short: {clip_path}")
+            if enable_comment:
+                comment_text = generate_engagement_comment(
+                    meta["title"], is_short=True, debate_question=meta.get("debate_question")
+                )
+                post_pinned_comment(youtube, video_id, comment_text, is_short=True)
+        except YouTubeLimitError:
+            raise
         except Exception as e:
             err_str = str(e)
             print(f" -> Leftover upload error: {err_str}")
-            if "quotaExceeded" in err_str or "rateLimitExceeded" in err_str or "uploadLimitExceeded" in err_str:
-                print("\n[Quota Alert] Daily YouTube upload quota reached during leftover upload.")
-                raise RuntimeError("YouTube upload quota exceeded for today.")
-            # If corrupted or failed non-quota, remove to unblock pipeline
-            try:
-                os.remove(clip_path)
-                print(f" -> Removed un-uploadable clip: {clip_path}")
-            except Exception:
-                pass
+            if classify_youtube_error(err_str):
+                # Reload current manifest from disk so already-uploaded clips are never re-added
+                fresh_manifest = _load_pending_manifest(output_dir)
+                fresh_manifest[filename] = {
+                    "title": meta["title"],
+                    "description": meta["description"],
+                    "tags": meta["tags"],
+                    "language": clip_lang,
+                    "debate_question": meta.get("debate_question", ""),
+                    "thumb_path": thumb_candidate if os.path.exists(thumb_candidate) else "",
+                }
+                _save_pending_manifest(output_dir, fresh_manifest)
+                _raise_youtube_limit_error(youtube, err_str, context="leftover upload")
+            # Non-quota/corrupted clip: remove to unblock pipeline
+            _delete_file_quiet(clip_path, "un-uploadable clip")
+            manifest.pop(filename, None)
+            _remove_from_manifest(output_dir, clip_path)
 
-    # Clean any remaining leftover junk artifacts before starting fresh
-    for pattern in ["subclip_*.mp4", "source_*.*", "clip_*.mp4", "short_*.mp4", "thumb_short_*.jpg"]:
+    # Clean any remaining stale junk artifacts after all leftovers succeeded
+    for pattern in ["subclip_*.mp4", "source_*.*", "clip_*.mp4", "short_*.mp4", "thumb_short_*.jpg", "pending_uploads.json"]:
         for f in glob.glob(os.path.join(output_dir, pattern)):
-            try:
-                os.remove(f)
-                print(f" -> Purged stale artifact: {f}")
-            except Exception:
-                pass
+            _delete_file_quiet(f, "stale artifact")
 
-    print("[Leftover Cleanup] All existing shorts uploaded and cleared. Ready for fresh generation!\n")
+    print("[Leftover Cleanup] All queued shorts uploaded and cleared. Ready for fresh generation!\n")
 
 
 def fetch_trending_search_queries(seed_text: str, max_results: int = 8) -> List[str]:
@@ -612,6 +858,7 @@ def generate_dynamic_metadata(
                 "title": final_title[:95],
                 "tags": combined_tags,
                 "description": full_desc,
+                "debate_question": debate_q,
             }
         except Exception as e:
             print(f" -> [SEO Engine] AI metadata note: {e}")
@@ -675,6 +922,7 @@ def generate_dynamic_metadata(
         "title": final_title,
         "tags": dynamic_tags[:18],
         "description": full_desc,
+        "debate_question": "",
     }
 
 
@@ -684,14 +932,50 @@ def run_pipeline(
     mode: str = "local",
     privacy_status: str = "private",
     min_duration: int = 300,
-    max_duration: int = 1800
+    max_duration: int = 1800,
+    upload_delay_seconds: Optional[int] = None,
+    max_daily_uploads: Optional[int] = None,
+    schedule_spacing_hours: Optional[float] = None,
 ) -> Dict:
     print("=" * 70)
     print("      AUTONOMOUS YOUTUBE SHORTS GENERATOR & UPLOADER")
     print("=" * 70)
 
+    eff_delay = _env_int("UPLOAD_DELAY_SECONDS", 120) if upload_delay_seconds is None else max(0, int(upload_delay_seconds))
+    eff_max_daily = _env_int("MAX_DAILY_UPLOADS", 0) if max_daily_uploads is None else max(0, int(max_daily_uploads))
+    eff_schedule_hrs = _env_float("SCHEDULE_SPACING_HOURS", 0.0) if schedule_spacing_hours is None else max(0.0, float(schedule_spacing_hours))
+    enable_thumb = _env_bool("ENABLE_SHORTS_THUMBNAIL", False)
+    enable_comment = _env_bool("ENABLE_AUTO_COMMENT", False)
+
+    # Authenticate once up front so pre-flight checks & leftover uploads share the same client
+    youtube = get_authenticated_service()
+
     # 0. Check and upload any pre-existing leftover shorts first, then delete them
-    upload_and_clean_leftover_shorts(output_dir="output", privacy_status=privacy_status)
+    upload_and_clean_leftover_shorts(
+        output_dir="output",
+        privacy_status=privacy_status,
+        youtube=youtube,
+        upload_delay_seconds=eff_delay,
+        max_daily_uploads=eff_max_daily,
+        schedule_spacing_hours=eff_schedule_hrs,
+    )
+
+    # 0.5 Pre-flight quota & rolling-24h cap check BEFORE downloading/transcribing/rendering!
+    effective_num_clips = num_clips
+    if youtube:
+        can_upload, status_msg, wait_s, remaining_slots = check_can_upload_before_cycle(
+            youtube=youtube, max_daily_uploads=eff_max_daily
+        )
+        print(f"\n[Pre-Flight Quota Check] {status_msg}")
+        if not can_upload:
+            kind = "api_quota" if "api daily quota" in status_msg.lower() else "upload_limit"
+            raise YouTubeLimitError(kind=kind, message=status_msg, wait_seconds=wait_s)
+        if remaining_slots is not None and remaining_slots < effective_num_clips:
+            print(
+                f" -> Adjusting batch size from {effective_num_clips} to {remaining_slots} Short(s) "
+                f"to match currently open rolling-24h slots (avoids wasted renders)."
+            )
+            effective_num_clips = max(1, remaining_slots)
 
     # 1. Search for up to 5 candidate videos so we can fallback cleanly if one fails
     videos = search_youtube_videos(search_topic, max_results=5, min_duration=min_duration, max_duration=max_duration)
@@ -709,11 +993,11 @@ def run_pipeline(
         print(f"URL: {cand['url']} (Length: {cand['duration']//60}m {cand['duration']%60}s)")
 
         # 2. Generate Shorts
-        print(f"\n[Processing] Extracting top {num_clips} Shorts using mode='{mode}' at 1080p Full HD...")
+        print(f"\n[Processing] Extracting top {effective_num_clips} Shorts using mode='{mode}' at 1080p Full HD...")
         try:
             result = generate_shorts(
                 youtube_url=cand["url"],
-                num_clips=num_clips,
+                num_clips=effective_num_clips,
                 aspect_ratio="9:16",
                 download_format="1080",
                 mode=mode,
@@ -740,10 +1024,10 @@ def run_pipeline(
         cleanup_storage([source_video_path], shorts, thumbnails=[])
         return {"success": False, "generated": 0, "uploaded": 0, "shorts": shorts, "error": "Zero clips rendered successfully"}
 
-    # 3. Authenticate & Upload
-    print("\n[Upload] Connecting to YouTube Channel...")
-    youtube = get_authenticated_service()
+    # Reclaim the 300MB+ source video immediately now that clips are rendered
+    _delete_file_quiet(source_video_path, "source video")
 
+    # 3. Prepare metadata & manifest BEFORE uploading so partial-cycle pauses never re-upload or lose metadata
     created_thumbnails: List[str] = []
     uploaded_count = 0
 
@@ -768,10 +1052,11 @@ def run_pipeline(
 
     else:
         seen_titles = _load_uploaded_titles(youtube)
-        # Full long video upload DISABLED to prevent copyright strikes!
-        # ONLY 100% transformational 9:16 vertical Shorts are uploaded.
+        batch_seen_titles = set(seen_titles)
+        output_dir = "output"
+        prepared_queue: List[Dict] = []
+        manifest: Dict[str, Dict] = {}
 
-        # Upload all Vertical Shorts only
         for idx, short in enumerate(shorts, 1):
             clip_path = short.get("clip_url")
             if not clip_path or not os.path.exists(clip_path):
@@ -783,76 +1068,129 @@ def run_pipeline(
             raw_fallback_title = clip_label or hook or chosen_video["title"]
             base_title = f"{clip_label} - {hook}" if (clip_label and hook and clip_label != hook) else raw_fallback_title
             clip_lang = _detect_clip_language(f"{clip_label} {hook}", transcript_lang=transcript_lang)
-            
-            # Generate 100% dynamic viral title, tags, hashtags tailored to this exact short's content
+
             short_meta = generate_dynamic_metadata(
                 content_text=f"Clip #{idx}: {hook}. Context: {base_title}. Source: {chosen_video['title']}",
                 original_title=raw_fallback_title,
                 is_short=True,
                 clip_index=idx,
-                seen_titles=seen_titles,
+                seen_titles=batch_seen_titles,
             )
 
             # Hard duplicate/generic title guard: never waste an upload slot on a duplicate!
-            if _is_generic_or_duplicate_title(short_meta["title"], seen_titles):
-                # One safe retry using hook_sentence directly before rejecting
-                if hook and not _is_generic_or_duplicate_title(hook, seen_titles):
+            if _is_generic_or_duplicate_title(short_meta["title"], batch_seen_titles):
+                if hook and not _is_generic_or_duplicate_title(hook, batch_seen_titles):
                     emoji_pool = ["🤯", "🚨", "⚡", "🚀", "👀"]
                     short_meta["title"] = f"{hook[:68].strip()} {emoji_pool[idx % len(emoji_pool)]} #Shorts"
                 else:
-                    print(f"\n[Title Guard] REJECTED Short #{idx} — generic or duplicate title: '{short_meta['title']}'. Skipping upload.")
+                    print(f"\n[Title Guard] REJECTED Short #{idx} — generic or duplicate title: '{short_meta['title']}'. Deleting clip.")
+                    _delete_file_quiet(clip_path, "rejected duplicate clip")
                     continue
+            batch_seen_titles.add(_normalize_title(short_meta["title"]))
 
-            # Generate individual thumbnail for this short
-            short_thumb_path = os.path.join("output", f"thumb_short_{idx:02d}.jpg")
-            generate_video_thumbnail(clip_path, short_meta["title"], short_thumb_path)
-            if os.path.exists(short_thumb_path):
-                created_thumbnails.append(short_thumb_path)
+            short_thumb_path = ""
+            if enable_thumb:
+                short_thumb_path = os.path.join(output_dir, f"thumb_short_{idx:02d}.jpg")
+                generate_video_thumbnail(clip_path, short_meta["title"], short_thumb_path)
+                if os.path.exists(short_thumb_path):
+                    created_thumbnails.append(short_thumb_path)
+                else:
+                    short_thumb_path = ""
 
-            print(f"\n[Upload] Uploading Short #{idx} (lang={clip_lang}) to YouTube: '{short_meta['title']}'...")
+            entry = {
+                "idx": idx,
+                "clip_path": clip_path,
+                "thumb_path": short_thumb_path,
+                "title": short_meta["title"],
+                "description": short_meta["description"],
+                "tags": short_meta["tags"],
+                "debate_question": short_meta.get("debate_question", ""),
+                "language": clip_lang,
+            }
+            prepared_queue.append(entry)
+            manifest[os.path.basename(clip_path)] = {
+                "title": entry["title"],
+                "description": entry["description"],
+                "tags": entry["tags"],
+                "debate_question": entry["debate_question"],
+                "language": entry["language"],
+                "thumb_path": entry["thumb_path"],
+            }
+
+        _save_pending_manifest(output_dir, manifest)
+
+        # Upload prepared Shorts with anti-spam pacing & immediate per-clip deletion
+        uploaded_count = 0
+        for pos, item in enumerate(prepared_queue, 1):
+            clip_path = item["clip_path"]
+            short_thumb_path = item["thumb_path"]
+            clip_lang = item["language"]
+
+            # Re-check local daily/rolling cap before each upload
+            can_next, next_msg, next_wait, _ = check_can_upload_before_cycle(
+                youtube=None, max_daily_uploads=eff_max_daily, sync_if_stale=False
+            )
+            if not can_next:
+                kind = "api_quota" if "api daily quota" in next_msg.lower() else "upload_limit"
+                raise YouTubeLimitError(kind=kind, message=next_msg, wait_seconds=next_wait)
+
+            _pace_before_next_upload(eff_delay, uploaded_count, pos, len(prepared_queue))
+            publish_at = _compute_publish_at(uploaded_count, eff_schedule_hrs)
+            sched_note = f", scheduled={publish_at}" if publish_at else ""
+
+            print(f"\n[Upload] Uploading Short #{pos}/{len(prepared_queue)} (lang={clip_lang}{sched_note}) to YouTube: '{item['title']}'...")
             try:
                 video_id = upload_video(
                     youtube,
                     file_path=clip_path,
-                    title=short_meta["title"],
-                    description=short_meta["description"],
-                    tags=short_meta["tags"],
+                    title=item["title"],
+                    description=item["description"],
+                    tags=item["tags"],
                     privacy_status=privacy_status,
                     language=clip_lang,
+                    publish_at=publish_at,
                 )
-                _save_uploaded_title(short_meta["title"], seen_titles)
                 uploaded_count += 1
+                record_upload_success()
+                _save_uploaded_title(item["title"], seen_titles)
                 print(f" -> Upload complete! Video URL: https://youtube.com/shorts/{video_id}")
-                
+
+                # IMMEDIATELY delete uploaded clip & remove from pending manifest BEFORE post-upload extras
+                # so if a subsequent clip hits uploadLimitExceeded, this clip is NEVER re-uploaded!
+                _delete_file_quiet(clip_path, "uploaded short")
+                _remove_from_manifest(output_dir, clip_path)
+
                 # Auto-publish SEO article on Dev.to with embedded Short
                 try:
                     publish_short_to_devto(
                         video_id=video_id,
-                        title=short_meta["title"],
-                        description=short_meta["description"],
-                        tags=short_meta["tags"],
+                        title=item["title"],
+                        description=item["description"],
+                        tags=item["tags"],
                     )
                 except Exception:
                     pass
-                
-                # Apply custom thumbnail
-                if os.path.exists(short_thumb_path):
+
+                # Optional custom thumbnail (disabled by default for Shorts to save 50 quota units/video)
+                if enable_thumb and short_thumb_path and os.path.exists(short_thumb_path):
                     set_thumbnail(youtube, video_id, short_thumb_path)
-                
-                # Post auto-pinned engagement comment for subscriber conversion
-                comment_text = generate_engagement_comment(short_meta["title"], is_short=True)
-                post_pinned_comment(youtube, video_id, comment_text, is_short=True)
+                _delete_file_quiet(short_thumb_path, "thumbnail")
+
+                # Optional unique engagement comment (disabled by default to save 50 units & avoid spam signals)
+                if enable_comment:
+                    comment_text = generate_engagement_comment(
+                        item["title"], is_short=True, debate_question=item.get("debate_question")
+                    )
+                    post_pinned_comment(youtube, video_id, comment_text, is_short=True)
+            except YouTubeLimitError:
+                raise
             except Exception as e:
                 err_str = str(e)
                 print(f" -> Upload failed: {err_str}")
-                if "uploadLimitExceeded" in err_str:
-                    print("\n[Upload Limit Alert] YouTube rolling 24h channel upload limit reached. Stopping further uploads until window resets.")
-                    raise RuntimeError("YouTube uploadLimitExceeded (rolling 24h channel cap) reached.")
-                if "quotaExceeded" in err_str or "rateLimitExceeded" in err_str:
-                    print("\n[Quota Alert] YouTube Data API daily quota reached. Further uploads paused until daily quota reset.")
-                    raise RuntimeError("YouTube upload quota exceeded for today.")
+                if classify_youtube_error(err_str):
+                    _raise_youtube_limit_error(youtube, err_str, context=f"Short #{pos}")
 
-    # 4. Cleanup all files from disk (videos, clips, and generated thumbnails)
+    # 4. Cleanup all remaining temporary files from disk
     cleanup_storage([source_video_path], shorts, thumbnails=created_thumbnails)
     print("\n[All Done] Pipeline cycle successfully finished!")
     return {
@@ -872,6 +1210,9 @@ if __name__ == "__main__":
     parser.add_argument("--privacy", choices=["public", "unlisted", "private"], default="private", help="Upload visibility")
     parser.add_argument("--min-min", type=int, default=10, help="Min source video length in minutes (default: 10)")
     parser.add_argument("--max-min", type=int, default=15, help="Max source video length in minutes (default: 15)")
+    parser.add_argument("--upload-delay", type=int, default=None, help="Seconds to wait between Shorts uploads (default: 120)")
+    parser.add_argument("--max-daily", type=int, default=None, help="Optional max uploads per rolling 24h (default: 0 = auto)")
+    parser.add_argument("--schedule-hours", type=float, default=None, help="Optional hours between YouTube publishAt slots (default: 0 = immediate)")
 
     args = parser.parse_args()
 
@@ -882,4 +1223,7 @@ if __name__ == "__main__":
         privacy_status=args.privacy,
         min_duration=args.min_min * 60,
         max_duration=args.max_min * 60,
+        upload_delay_seconds=args.upload_delay,
+        max_daily_uploads=args.max_daily,
+        schedule_spacing_hours=args.schedule_hours,
     )

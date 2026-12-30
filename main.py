@@ -32,13 +32,15 @@ def main() -> int:
     parser.add_argument("--format", default="1080", help="Source download resolution (default: 1080)")
     parser.add_argument("--language", default=None, help="Force Whisper language code, e.g. 'en' (default: auto-detect)")
     parser.add_argument("--privacy", choices=["public", "unlisted", "private"], default="public", help="Upload visibility (default: public)")
+    parser.add_argument("--upload-delay", type=int, default=None, help="Seconds between consecutive Short uploads (default: 120)")
+    parser.add_argument("--schedule-hours", type=float, default=None, help="Hours between scheduled publishAt slots (default: 0 = immediate)")
     parser.add_argument("--output-json", default=None, help="Write the full result JSON to this path")
     args = parser.parse_args()
 
     # If no URL is provided, run the autonomous pipeline on a viral topic automatically!
     if not args.url:
         from daily_runner import pick_viral_topic
-        from pipeline import run_pipeline
+        from pipeline import run_pipeline, YouTubeLimitError
         topic = pick_viral_topic()
         print("\n" + "=" * 70)
         print("      BYTEWAVE AI: AUTONOMOUS VIRAL SHORTS GENERATOR")
@@ -47,15 +49,21 @@ def main() -> int:
         print(f"🎬 Generating: {args.num_clips} Shorts (Vertical 9:16)")
         print(f"🔒 Privacy: {args.privacy}")
         print("=" * 70 + "\n")
-        run_pipeline(
-            search_topic=topic,
-            num_clips=args.num_clips,
-            mode=args.mode,
-            privacy_status=args.privacy,
-            min_duration=300,
-            max_duration=1800,
-        )
-        return 0
+        try:
+            run_pipeline(
+                search_topic=topic,
+                num_clips=args.num_clips,
+                mode=args.mode,
+                privacy_status=args.privacy,
+                min_duration=300,
+                max_duration=1800,
+                upload_delay_seconds=args.upload_delay,
+                schedule_spacing_hours=args.schedule_hours,
+            )
+            return 0
+        except YouTubeLimitError as e:
+            print(f"\n⚠️  {e}", file=sys.stderr)
+            return 2
 
     try:
         result = generate_shorts(
