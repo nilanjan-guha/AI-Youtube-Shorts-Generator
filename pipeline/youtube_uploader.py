@@ -72,8 +72,11 @@ def upload_video(
     YouTube requires `privacyStatus='private'` and automatically publishes at that time.
     """
     from .creator_config import get_creator_config
+    from .humanizer import sanitize_public_text
 
-    tags = tags or ["Shorts"]
+    tags = [sanitize_public_text(t) for t in (tags or ["Shorts"]) if t]
+    safe_title = sanitize_public_text(title)[:100]
+    safe_desc = sanitize_public_text(description)[:5000]
     clean_lang = str(language or "en").lower().strip()[:2]
     if clean_lang not in ("en", "hi"):
         clean_lang = "en"
@@ -88,8 +91,8 @@ def upload_video(
 
     body = {
         "snippet": {
-            "title": title[:100],
-            "description": description[:5000],
+            "title": safe_title,
+            "description": safe_desc,
             "tags": tags,
             "categoryId": resolved_category,
             "defaultLanguage": clean_lang,

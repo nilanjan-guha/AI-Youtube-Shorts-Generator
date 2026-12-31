@@ -31,6 +31,7 @@ from telethon.errors import (
 from pipeline.promoters.telegram_client import create_telegram_client
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
 from pipeline.creator_config import get_creator_config
+from pipeline.humanizer import filter_organic_hashtags, sanitize_public_text
 
 GROUPS_DB_FILE = os.path.join("data", "telegram_groups.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day) per group
@@ -65,56 +66,41 @@ SAFE_DIALOG_MATCH_WORDS = {
 }
 
 HOOK_MESSAGES = [
-    (
-        "🤯 {hook_title}\n\n"
-        "▶️ Watch this 60s viral Short 👉 {short_url}\n"
-        "{website_line}"
-        "{channel_line}"
-        "👍 Hit Like & Subscribe if this blew your mind!\n\n"
-        "{hashtags}"
-    ),
-    (
-        "🚨 Wait until you hear this: {hook_title} 🔥\n\n"
-        "🎬 Watch here 👉 {short_url}\n"
-        "{website_line}"
-        "{channel_line}\n"
-        "{hashtags}"
-    ),
-    (
-        "⚡ {hook_title} 🤯\n\n"
-        "👀 Full 60-second Short 👉 {short_url}\n"
-        "{website_line}"
-        "{channel_line}\n"
-        "{hashtags}"
-    ),
+    "{hook_title}\n\n{short_url}\n{extra_line}{tags_line}",
+    "Just posted a quick 60s breakdown: {hook_title}\n\n{short_url}\n{extra_line}{tags_line}",
+    "Thought folks here might find this interesting — {hook_title}\n\n{short_url}\n{tags_line}",
+    "Short clip on this topic: {hook_title}\n{short_url}\n{extra_line}",
+    "Curious what everyone here thinks about this one: {hook_title}\n\n{short_url}\n{tags_line}",
+    "{hook_title} — full 60s clip here: {short_url}\n{extra_line}{tags_line}",
 ]
 
 
 def _build_hashtags(title: str) -> str:
     cfg = get_creator_config()
     t = title.lower()
-    tags = ["#Shorts", "#YouTubeShorts", "#Viral", "#Trending", "#FutureTech"]
-    if cfg.effective_hashtag:
-        tags.insert(2, cfg.effective_hashtag)
-    if any(k in t for k in ("ai", "agi", "robot", "gpt", "deepseek", "clone", "prosthetic")):
-        tags.extend(["#AI", "#ArtificialIntelligence", "#MachineLearning", "#Robotics"])
+    tags = []
+    if any(k in t for k in ("ai", "agi", "robot", "gpt", "deepseek", "prosthetic")):
+        tags.extend(["#AI", "#Robotics", "#Tech"])
     if any(k in t for k in ("quantum", "multiverse", "universe", "space", "webb", "black hole")):
-        tags.extend(["#QuantumPhysics", "#Space", "#ScienceFacts", "#Universe"])
+        tags.extend(["#Space", "#Physics", "#Science"])
     if any(k in t for k in ("india", "war", "iran", "missile", "drone", "geopolitics", "chip")):
-        tags.extend(["#Geopolitics", "#DefenseTech", "#WorldNews", "#TechNews"])
+        tags.extend(["#Geopolitics", "#DefenseTech", "#TechNews"])
     if any(k in t for k in ("crypto", "ethereum", "ledger", "wallet", "blockchain")):
-        tags.extend(["#Web3", "#Crypto", "#Blockchain", "#CyberSecurity"])
-    return " ".join(dict.fromkeys(tags[:10]))
+        tags.extend(["#Web3", "#Blockchain", "#CyberSecurity"])
+    if cfg.effective_hashtag:
+        tags.append(cfg.effective_hashtag)
+    tags.append("#Shorts")
+    return " ".join(filter_organic_hashtags(tags, min_count=2, max_count=4))
 
 
 def _build_promo_message(shorts: List[Dict]) -> str:
-    """Build an engaging hook + emoji + targeted hashtag promo using shuffled best/latest Shorts."""
+    """Build a natural, conversational community message without loud emoji/hashtag spam."""
     cfg = get_creator_config()
     template = random.choice(HOOK_MESSAGES)
     if shorts:
         pool = shorts[:25]
         pick = random.choice(pool)
-        hook_title = (
+        hook_title = sanitize_public_text(
             pick["title"]
             .replace("#Shorts", "")
             .replace("#shorts", "")
@@ -123,17 +109,24 @@ def _build_promo_message(shorts: List[Dict]) -> str:
         )
         short_url = pick.get("url") or f"https://youtube.com/shorts/{pick['id']}"
     else:
-        hook_title = f"Mind-blowing {cfg.niche} in 60 seconds!"
+        hook_title = f"Quick 60-second clips on {cfg.niche}"
         short_url = cfg.effective_channel_url or "https://www.youtube.com"
+
     hashtags = _build_hashtags(hook_title)
-    website_line = f"🌐 Explore our Top Shorts Hub 👉 {cfg.website_url}\n" if cfg.website_url else ""
-    channel_line = f"🔔 Subscribe to **{cfg.brand_name}** 👉 {cfg.effective_channel_url}\n" if cfg.effective_channel_url else ""
-    return template.format(
-        hook_title=hook_title,
-        short_url=short_url,
-        website_line=website_line,
-        channel_line=channel_line,
-        hashtags=hashtags,
+    tags_line = f"\n{hashtags}" if (hashtags and random.random() < 0.65) else ""
+    extra_line = ""
+    if cfg.effective_channel_url and random.random() < 0.45:
+        extra_line = f"More on {cfg.brand_name}: {cfg.effective_channel_url}\n"
+    elif cfg.website_url and random.random() < 0.35:
+        extra_line = f"Archive: {cfg.website_url}\n"
+
+    return sanitize_public_text(
+        template.format(
+            hook_title=hook_title,
+            short_url=short_url,
+            extra_line=extra_line,
+            tags_line=tags_line,
+        )
     )
 
 

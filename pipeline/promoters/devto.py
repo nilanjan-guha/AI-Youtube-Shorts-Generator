@@ -15,6 +15,7 @@ import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from pipeline.creator_config import get_creator_config
+from pipeline.humanizer import sanitize_public_text
 
 load_dotenv()
 
@@ -36,13 +37,6 @@ COMMUNITY_TAG_GROUPS = [
     ["robotics", "ai", "innovation", "programming"],
     ["web3", "blockchain", "cybersecurity", "technology"],
 ]
-
-TOP_VIRAL_HASHTAG_POOLS = {
-    "ai": "#AI #ArtificialIntelligence #MachineLearning #FutureTech #Robotics #DeepTech #TechNews #Shorts",
-    "science": "#QuantumPhysics #Space #Science #Multiverse #Universe #ISRO #BlackHole #Shorts",
-    "web3": "#Web3 #Blockchain #CyberSecurity #CryptoTech #FinTech #Encryption #Shorts",
-    "geo": "#Geopolitics #DefenseTech #GlobalTech #Semiconductors #FutureTech #WorldNews #Shorts",
-}
 
 
 def _load_published() -> set:
@@ -116,24 +110,8 @@ def _select_devto_community_tags(title: str, description: str, raw_tags: Optiona
     return selected[:4]
 
 
-def _viral_hashtag_footer(title: str, community_tags: List[str]) -> str:
-    t = title.lower()
-    if any(k in t for k in ("quantum", "space", "universe", "webb", "black hole", "isro")):
-        pool = TOP_VIRAL_HASHTAG_POOLS["science"]
-    elif any(k in t for k in ("ethereum", "crypto", "ledger", "blockchain", "cyber")):
-        pool = TOP_VIRAL_HASHTAG_POOLS["web3"]
-    elif any(k in t for k in ("india", "war", "missile", "drone", "geopolitics", "chip")):
-        pool = TOP_VIRAL_HASHTAG_POOLS["geo"]
-    else:
-        pool = TOP_VIRAL_HASHTAG_POOLS["ai"]
-    dev_tags = " ".join(f"#{tag}" for tag in community_tags)
-    brand_tag = get_creator_config().effective_hashtag
-    extra = f" {brand_tag}" if brand_tag else ""
-    return f"{pool} {dev_tags}{extra} #YouTubeShorts"
-
-
-def _generate_viral_devto_body(clean_title: str, video_id: str, description: str, hashtags_str: str) -> str:
-    """Generate a high-retention Dev.to article with viral hook, YT link, and Creator Website link."""
+def _generate_viral_devto_body(clean_title: str, video_id: str, description: str) -> str:
+    """Generate a natural, developer-friendly Dev.to post (varied structure, no emoji/hashtag spam)."""
     short_url = f"https://youtube.com/shorts/{video_id}"
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
 
@@ -142,21 +120,24 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
+            angle = random.choice([
+                "Write a concise, conversational developer note (100-150 words) explaining what stood out and 2-3 practical takeaways.",
+                "Write a short, candid reflection (90-140 words) breaking down why this engineering idea is interesting and where its limits are.",
+                "Write a brief, plain-English technical breakdown (100-150 words) with one thoughtful open-ended question at the end.",
+            ])
             prompt = (
-                f"Write a short, punchy Dev.to community post (120-180 words) for this viral tech/science Short:\n"
+                f"{angle}\n"
+                f"Write like a real engineer posting on Dev.to — plain language, specific, zero clickbait, "
+                f"avoid AI clichés ('delve', 'game-changer', 'mind-blowing', 'unleash'), and use at most 1 emoji (or none).\n\n"
                 f"Title: {clean_title}\n"
                 f"Context: {description[:400]}\n\n"
-                f"Include:\n"
-                f"1. A mind-blowing 2-sentence curiosity hook with emojis (🤯, 🚀, ⚡).\n"
-                f"2. 3 sharp bullet points on why this matters in 2026.\n"
-                f"3. A strong debate question asking readers for their take.\n"
-                f"Output Markdown body ONLY (no title header)."
+                f"Output Markdown body ONLY (no title header, no hashtag list at the end)."
             )
             for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"):
                 try:
                     resp = client.models.generate_content(model=model_name, contents=prompt)
                     if resp and resp.text and len(resp.text.strip()) > 60:
-                        ai_section = resp.text.strip()
+                        ai_section = sanitize_public_text(resp.text.strip())
                         break
                 except Exception:
                     continue
@@ -164,30 +145,37 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
             pass
 
     if not ai_section:
-        snippet = description.split("🔥")[0].strip()[:350] or clean_title
-        ai_section = (
-            f"🤯 **{clean_title}** — most people still don't realize how fast this breakthrough is moving!\n\n"
-            f"### ⚡ Key Takeaways\n"
-            f"- {snippet}\n"
-            f"- Why builders, researchers & futurists are closely tracking this shift 🚀\n\n"
-            f"💬 **Is this the future or overhyped? Drop your thoughts below!** 👇"
-        )
+        snippet = sanitize_public_text(description.split("\n\n")[0].strip()[:320] or clean_title)
+        fallbacks = [
+            f"{snippet}\n\nWorth watching if you follow how this space is evolving. Curious how others here see it playing out.",
+            f"Put together a quick 60-second breakdown on **{clean_title}**.\n\n{snippet}\n\nWhat's your take — practical milestone or mostly hype?",
+            f"Quick summary of **{clean_title}**:\n\n{snippet}\n\nWould love to hear thoughts from anyone working directly in this area.",
+        ]
+        ai_section = random.choice(fallbacks)
 
     cfg = get_creator_config()
-    links_md = []
-    if cfg.website_url:
-        links_md.append(f"- 🔥 **Top Viral Shorts Leaderboard & Hub:** [{cfg.website_url}]({cfg.website_url})")
-    if cfg.effective_channel_url:
-        links_md.append(f"- 🔔 **Subscribe to {cfg.brand_name} on YouTube:** [{cfg.effective_channel_url}]({cfg.effective_channel_url})")
-    links_block = ("\n---\n### 🌐 Explore More\n" + "\n".join(links_md) + "\n\n") if links_md else "\n"
+    footer_parts: List[str] = []
+    style = random.randint(0, 2)
+    if style == 0:
+        footer_parts.append(f"Watch directly on YouTube: [{short_url}]({short_url})")
+        if cfg.effective_channel_url:
+            footer_parts.append(f"More clips on [{cfg.brand_name}]({cfg.effective_channel_url}).")
+    elif style == 1:
+        footer_parts.append(f"Direct link: [{short_url}]({short_url})")
+        if cfg.website_url:
+            footer_parts.append(f"Full archive: [{cfg.website_url}]({cfg.website_url})")
+    else:
+        if cfg.effective_channel_url:
+            footer_parts.append(f"Originally shared on [{cfg.brand_name}]({cfg.effective_channel_url}) — direct clip: [{short_url}]({short_url}).")
+        else:
+            footer_parts.append(f"Direct clip: [{short_url}]({short_url})")
 
-    return (
+    footer = "\n\n".join(footer_parts)
+    return sanitize_public_text(
         f"{{% youtube {video_id} %}}\n\n"
         f"{ai_section}\n\n"
-        f"▶️ **Watch the Full 60s Short on YouTube:** [{short_url}]({short_url})\n"
-        f"{links_block}"
-        f"👍 *Hit Like & Subscribe if you enjoy 60-second breakdowns!*\n\n"
-        f"{hashtags_str}\n"
+        f"---\n"
+        f"{footer}\n"
     )
 
 
@@ -217,8 +205,7 @@ def publish_short_to_devto(
     clean_title = clean_title or "AI & Future Tech Breakdown"
 
     community_tags = _select_devto_community_tags(clean_title, description, tags)
-    hashtags_str = _viral_hashtag_footer(clean_title, community_tags)
-    body_md = _generate_viral_devto_body(clean_title, video_id, description, hashtags_str)
+    body_md = _generate_viral_devto_body(clean_title, video_id, description)
 
     payload = {
         "article": {
@@ -276,39 +263,35 @@ def _publish_shuffled_roundup_to_devto(videos: List[Dict]) -> Optional[str]:
     lead_title = lead["title"].replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
 
     themes = [
-        "Mind-Bending AI & Future Tech Shorts Spotlight",
-        "Top Viral Science, Quantum & Tech Breakdowns",
-        "Must-Watch Future Tech & Geopolitics Clips",
-        "Trending Deep Tech & AI Innovations Roundup",
+        "3 quick engineering clips worth watching",
+        "Short tech & science notes",
+        "Weekend watch list",
+        "Three 60-second breakdowns",
     ]
-    stamp = time.strftime("%b %d %H:%M")
-    article_title = f"{random.choice(themes)}: {lead_title[:48]} ({stamp})"[:100]
+    date_label = time.strftime("%B %d")
+    article_title = sanitize_public_text(f"{random.choice(themes)}: {lead_title[:52]} ({date_label})")[:100]
 
     community_tags = _select_devto_community_tags(lead_title, lead.get("description", ""), lead.get("tags", []))
-    hashtags_str = _viral_hashtag_footer(lead_title, community_tags)
 
     bullets = "\n".join([
-        f"- 🤯 **[{p['title'].replace('#Shorts', '').strip()}]({p.get('url') or 'https://youtube.com/shorts/' + p['id']})** ({p.get('views', 0)} views)"
+        f"- **[{sanitize_public_text(p['title'].replace('#Shorts', '').strip())}]({p.get('url') or 'https://youtube.com/shorts/' + p['id']})**"
         for p in picks
     ])
 
     cfg = get_creator_config()
     links_md = []
     if cfg.website_url:
-        links_md.append(f"- 🎯 **Interactive Creator Showcase & Best Shorts:** [{cfg.website_url}]({cfg.website_url})")
+        links_md.append(f"- Browse the full archive: [{cfg.website_url}]({cfg.website_url})")
     if cfg.effective_channel_url:
-        links_md.append(f"- 🔔 **Subscribe to {cfg.display_handle} on YouTube:** [{cfg.effective_channel_url}]({cfg.effective_channel_url})")
-    links_block = ("\n---\n### 🌐 Watch More & Subscribe\n" + "\n".join(links_md) + "\n\n") if links_md else "\n"
+        links_md.append(f"- Channel: [{cfg.brand_name}]({cfg.effective_channel_url})")
+    links_block = ("\n---\n" + "\n".join(links_md) + "\n\n") if links_md else "\n"
 
-    body_md = (
+    body_md = sanitize_public_text(
         f"{{% youtube {lead['id']} %}}\n\n"
-        f"🚀 Looking for the sharpest 60-second breakdowns across **{cfg.niche}**? "
-        f"Here are 3 top-performing {cfg.brand_name} Shorts making waves right now:\n\n"
-        f"### 🔥 Featured Top Shorts\n"
+        f"Sharing three short clips we put together recently covering **{cfg.niche}**:\n\n"
         f"{bullets}\n"
         f"{links_block}"
-        f"💬 *Which topic should we cover next? Comment below!* 👇\n\n"
-        f"{hashtags_str}\n"
+        f"Let me know in the comments which topic you'd like covered in more detail next.\n"
     )
 
     try:

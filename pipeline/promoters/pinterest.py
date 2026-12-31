@@ -10,10 +10,12 @@ Features:
 import os
 import json
 import time
+import random
 import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from pipeline.creator_config import get_creator_config
+from pipeline.humanizer import filter_organic_hashtags, sanitize_public_text
 
 load_dotenv()
 
@@ -112,23 +114,35 @@ def run_pinterest_daily_promotion(best_shorts: List[Dict], max_pins: int = 2) ->
     pinned_ids = set(state.get("pinned_video_ids", []))
     candidates = [s for s in best_shorts if s["id"] not in pinned_ids]
     if not candidates:
-        import random
         candidates = random.sample(best_shorts[:20], min(max_pins, len(best_shorts[:20])))
 
     cfg = get_creator_config()
-    brand_tag = f" {cfg.effective_hashtag}" if cfg.effective_hashtag else ""
     pinned = 0
     for short in candidates[:max_pins]:
-        clean_title = short["title"].replace("#Shorts", "").replace("#shorts", "").strip()[:100]
+        clean_title = sanitize_public_text(short["title"].replace("#Shorts", "").replace("#shorts", "").strip())[:100]
         short_url = short.get("url") or f"https://youtube.com/shorts/{short['id']}"
         thumb_url = short.get("thumb_url") or f"https://i.ytimg.com/vi/{short['id']}/hqdefault.jpg"
-        cta_parts = [f"🤯 {clean_title}\n"]
-        if cfg.effective_channel_url:
-            cta_parts.append(f"▶️ Watch Short & Subscribe to {cfg.brand_name} 👉 {cfg.effective_channel_url}")
-        if cfg.website_url:
-            cta_parts.append(f"🌐 Full Viral Shorts Showcase 👉 {cfg.website_url}")
-        cta_parts.append(f"\n#AI #FutureTech #Science #TechNews #Shorts{brand_tag}")
-        description = "\n".join(cta_parts)[:500]
+
+        raw_tags = ["#" + t.replace(" ", "") for t in (short.get("tags") or [])[:4] if t]
+        raw_tags.extend(["#Tech", "#Science", "#Shorts"])
+        if cfg.effective_hashtag:
+            raw_tags.append(cfg.effective_hashtag)
+        tags_str = " ".join(filter_organic_hashtags(raw_tags, min_count=3, max_count=5))
+
+        openers = [
+            f"{clean_title} — quick 60-second visual breakdown.",
+            f"Watch the full clip on {clean_title}.",
+            f"Short explainer: {clean_title}",
+            f"{clean_title}",
+        ]
+        cta_parts = [random.choice(openers)]
+        if cfg.effective_channel_url and random.random() < 0.70:
+            cta_parts.append(f"More from {cfg.brand_name}: {cfg.effective_channel_url}")
+        if cfg.website_url and random.random() < 0.55:
+            cta_parts.append(cfg.website_url)
+        if tags_str:
+            cta_parts.append(tags_str)
+        description = sanitize_public_text("\n\n".join(cta_parts))[:500]
 
         payload = {
             "board_id": board_id,

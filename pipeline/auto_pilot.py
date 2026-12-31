@@ -15,7 +15,6 @@ import random
 import argparse
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 
 # Ensure UTF-8 on Windows
@@ -33,6 +32,14 @@ from .youtube_uploader import (
     generate_engagement_comment,
 )
 from .creator_config import get_creator_config
+from .humanizer import (
+    compose_natural_description,
+    filter_organic_hashtags,
+    format_natural_short_title,
+    human_jitter_seconds,
+    human_publish_at,
+    sanitize_public_text,
+)
 from .quota_manager import (
     YouTubeLimitError,
     check_can_upload_before_cycle,
@@ -168,12 +175,11 @@ def _slice_srt_for_clip(full_srt_text: str, clip_idx: int, total_clips: int) -> 
 
 
 def _pace_before_next_upload(upload_delay_seconds: int, uploaded_so_far: int, next_idx: int, total: int):
-    """Add human-like pacing between consecutive Shorts uploads to prevent YouTube anti-spam throttling."""
+    """Add organic human-like pacing between consecutive Shorts uploads."""
     if uploaded_so_far <= 0 or upload_delay_seconds <= 0:
         return
-    jitter = random.randint(-10, 15) if upload_delay_seconds >= 30 else 0
-    wait_s = max(5, upload_delay_seconds + jitter)
-    print(f"\n⏳ [Anti-Spam Pacing] Waiting {wait_s}s before uploading Short #{next_idx}/{total}...")
+    wait_s = human_jitter_seconds(upload_delay_seconds, spread_ratio=0.30, minimum=5)
+    print(f"\n⏳ [Organic Pacing] Waiting {wait_s}s before uploading Short #{next_idx}/{total}...")
     remaining = wait_s
     while remaining > 0:
         step = min(15, remaining)
@@ -182,12 +188,8 @@ def _pace_before_next_upload(upload_delay_seconds: int, uploaded_so_far: int, ne
 
 
 def _compute_publish_at(slot_offset: int, spacing_hours: float) -> Optional[str]:
-    """Return an ISO-8601 UTC publishAt timestamp spaced `spacing_hours` apart, or None for immediate."""
-    if spacing_hours <= 0:
-        return None
-    # Start first scheduled Short 15 minutes from now, then space each subsequent Short by spacing_hours
-    target = datetime.now(timezone.utc) + timedelta(minutes=15) + timedelta(hours=spacing_hours * slot_offset)
-    return target.strftime("%Y-%m-%dT%H:%M:%SZ")
+    """Return an organic ISO-8601 UTC publishAt timestamp with natural minute offsets."""
+    return human_publish_at(slot_offset, spacing_hours)
 
 
 def _raise_youtube_limit_error(youtube, err_str: str, context: str = "upload"):
@@ -736,29 +738,33 @@ def generate_dynamic_metadata(
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
+            style_hint = random.choice([
+                "Write a punchy, direct statement naming the exact fact, number, or tech in the clip.",
+                "Write a concise, natural curiosity question a real person would type into search.",
+                "Write a sharp contrast or 'how it actually works' title in plain conversational language.",
+                "Write a tight headline highlighting the surprising engineering detail or outcome.",
+            ])
             prompt = (
-                f"You are a top YouTube Shorts SEO growth strategist.\n"
-                f"Goal: Generate a high-CTR, algorithm-favored viral title and SEO metadata.\n\n"
-                f"CRITICAL REQUIREMENT:\n"
-                f"- This is Clip #{clip_index} from this video session.\n"
-                f"- You MUST make this title completely unique and name the SPECIFIC technology, machine, number, or claim from the clip hook.\n"
-                f"- Never use vague filler or clickbait templates lacking concrete nouns from the clip.\n\n"
+                f"You write natural, human-sounding titles and descriptions for YouTube Shorts.\n"
+                f"Tone: authentic creator voice — concise, specific, conversational. Avoid AI clichés "
+                f"(no 'mind-blowing', 'game-changer', 'delve', 'unleash', 'revolutionize', or emoji spam).\n\n"
+                f"REQUIREMENTS:\n"
+                f"- Clip #{clip_index} in this session; make it completely distinct.\n"
+                f"- Name the concrete technology, person, number, or claim from the clip.\n"
+                f"- Title angle for this clip: {style_hint}\n"
+                f"- Keep the title under 68 characters without hashtags.\n\n"
                 f"Video Context / Hook: {content_text[:600]}\n"
                 f"Original Title: {original_title}\n"
                 f"Is Short format: {is_short}\n"
                 f"Language: {'Hindi/Hinglish' if is_hindi else 'English'}\n"
-                f"Real-Time YouTube Search Suggestions (Active high-traffic queries): {trending_context}\n\n"
-                f"INSTRUCTIONS FOR TITLE & KEYWORDS:\n"
-                f"1. Use a high-curiosity QUESTION or shocking search-friendly phrasing that people actively search for (e.g. 'Can AI Do This?', 'Why Neuralink Shocked Everyone?', 'Sach Me Aisa Hua?').\n"
-                f"2. Incorporate the strongest live search suggestion into the title or tags naturally.\n"
-                f"3. Keep title under 70 characters so it fits on mobile Shorts screens without being cut off.\n\n"
+                f"Live Search Suggestions: {trending_context}\n\n"
                 f"Return ONLY valid JSON matching this schema:\n"
                 f"{{\n"
-                f'  "title": "High-CTR search-optimized question or hook under 70 chars",\n'
-                f'  "tags": ["8-12 high-search-volume keywords including live trends"],\n'
-                f'  "hashtags": ["#5-8 relevant hashtags"],\n'
-                f'  "description": "Engaging 2-sentence summary answering the title curiosity",\n'
-                f'  "debate_question": "Controversial question prompting viewers to comment Yes or No"\n'
+                f'  "title": "Natural human title under 68 chars (no hashtags)",\n'
+                f'  "tags": ["6-10 specific topic keywords"],\n'
+                f'  "hashtags": ["#4-6 specific topic hashtags (no #FYP or #Viral)"],\n'
+                f'  "description": "Plain, natural 1-2 sentence summary in a real human voice",\n'
+                f'  "debate_question": "Short, natural discussion question viewers can reply to"\n'
                 f"}}"
             )
             models_to_try = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", os.getenv("GEMINI_MODEL", "gemini-3.5-flash")]
@@ -778,74 +784,51 @@ def generate_dynamic_metadata(
                 raise RuntimeError("All flash-lite models busy")
             data = json.loads(resp.text)
             
-            title = data.get("title", original_title)
+            title = sanitize_public_text(data.get("title", original_title))
             if _is_generic_or_duplicate_title(title, seen_titles):
                 title = original_title
             tags = data.get("tags", [])
             ai_hashtags = data.get("hashtags", [])
-            desc_text = data.get("description", original_title)
-            debate_q = data.get("debate_question") or "What do you think about this? Drop your thoughts below! 👇"
-            
-            # Focused high-signal viral hashtags (YouTube ignores >15 hashtags; 6-10 focused tags perform best)
-            core_viral_hashtags = ["#Shorts", "#YouTubeShorts"]
-            
-            # Niche-specific viral hashtags based on content (prioritized FIRST for Shorts Feed classification)
+            desc_text = sanitize_public_text(data.get("description", original_title))
+            debate_q = sanitize_public_text(data.get("debate_question") or "")
+
+            # Focused topic-specific hashtags (organic 3-6 count, no #FYP/#Viral spam)
+            core_viral_hashtags = ["#Shorts"]
             content_lower = (content_text + " " + original_title).lower()
             niche_hashtags = []
             if any(k in content_lower for k in ["india", "modi", "bharat", "geopolitics", "defence", "border", "navy", "iaf", "army", "deal", "iran", "war", "missile"]):
-                niche_hashtags.extend(["#India", "#Geopolitics", "#DefenceNews", "#WorldAffairs", "#IndiaNews"])
+                niche_hashtags.extend(["#India", "#Geopolitics", "#Defence", "#WorldAffairs"])
             if any(k in content_lower for k in ["crypto", "blockchain", "bitcoin", "btc", "web3", "defi", "cbdc", "ethereum", "ledger"]):
-                niche_hashtags.extend(["#Crypto", "#Blockchain", "#Web3", "#CyberSecurity", "#FinTech"])
+                niche_hashtags.extend(["#Crypto", "#Blockchain", "#Web3", "#CyberSecurity"])
             if any(k in content_lower for k in ["bgmi", "pubg", "jonathan", "mortal", "scout", "dynamo", "clutch", "shayari"]):
-                niche_hashtags.extend(["#BGMI", "#BGMIShorts", "#GamingShorts"])
+                niche_hashtags.extend(["#BGMI", "#Gaming"])
             if any(k in content_lower for k in ["gta", "gta 6", "rockstar", "game", "gaming", "vice city", "unreal"]):
-                niche_hashtags.extend(["#GTA6", "#UnrealEngine5", "#GamingShorts", "#NextGenGaming"])
+                niche_hashtags.extend(["#UnrealEngine5", "#GameDev", "#Gaming"])
             if any(k in content_lower for k in ["ai", "artificial intelligence", "robot", "robotics", "tech", "coding", "neuralink", "agi", "deepseek", "drone", "prosthetic"]):
-                niche_hashtags.extend(["#AI", "#ArtificialIntelligence", "#FutureTech", "#Robotics", "#TechNews"])
+                niche_hashtags.extend(["#AI", "#Robotics", "#Tech", "#Engineering"])
             if any(k in content_lower for k in ["isro", "space", "nasa", "black hole", "universe", "moon", "quantum", "multiverse", "physics", "webb"]):
-                niche_hashtags.extend(["#Space", "#ISRO", "#QuantumPhysics", "#ScienceFacts", "#Universe"])
+                niche_hashtags.extend(["#Space", "#Physics", "#Science", "#ISRO"])
             if is_hindi:
-                niche_hashtags.extend(["#Hindi", "#ShortsHindi", "#HindiFacts"])
+                niche_hashtags.extend(["#Hindi"])
 
-            # Clean and combine niche hashtags first + AI hashtags + core Shorts tags (cap at 10)
-            all_raw = niche_hashtags + [h if h.startswith("#") else f"#{h}" for h in ai_hashtags] + core_viral_hashtags
-            clean_hashtags = []
-            seen = set()
-            for h in all_raw:
-                formatted = "#" + h.lstrip("#").replace(" ", "")
-                if formatted.lower() not in seen and len(formatted) > 2:
-                    seen.add(formatted.lower())
-                    clean_hashtags.append(formatted)
+            all_raw = [h if h.startswith("#") else f"#{h}" for h in ai_hashtags] + niche_hashtags + core_viral_hashtags
+            clean_hashtags = filter_organic_hashtags(all_raw, min_count=3, max_count=6)
 
-            # Blend niche tags + live YouTube trending searches first
             combined_tags = list(dict.fromkeys(
-                [h.lstrip("#") for h in niche_hashtags]
-                + tags
-                + live_trending_searches
-                + ["Shorts", "YouTube Shorts"]
-            ))[:20]
-            
-            # High-CTR curiosity title without repetitive cookie-cutter emoji spam
-            if is_short:
-                title_base = title.replace("#Shorts", "").replace("#shorts", "").replace("#Viral", "").strip()
-                if len(title_base) > 68:
-                    title_base = title_base[:65] + "..."
-                hook_emojis = ["🤯", "🚨", "⚡", "🚀", "👀"]
-                has_emoji = any(e in title_base for e in hook_emojis + ["😱", "🔥"])
-                chosen_emoji = "" if has_emoji else f" {hook_emojis[clip_index % len(hook_emojis)]}"
-                final_title = f"{title_base}{chosen_emoji} #Shorts"
-            else:
-                final_title = f"{title[:78]} | Full Episode"
+                [sanitize_public_text(t) for t in tags if t]
+                + [h.lstrip("#") for h in niche_hashtags]
+                + live_trending_searches[:5]
+                + ["Shorts"]
+            ))[:15]
 
+            final_title = format_natural_short_title(title, is_short=is_short)
             cta_block = get_creator_config().build_cta_lines()
-            full_desc = (
-                f"{desc_text}\n\n"
-                f"🔥 QUESTION FOR YOU:\n"
-                f"{debate_q}\n"
-                f"Drop your answer in the comments below! 👇\n\n"
-                f"🔍 Topics Covered: {', '.join(live_trending_searches[:4])}\n\n"
-                f"{cta_block}\n\n"
-                f"{' '.join(clean_hashtags[:10])}"
+            full_desc = compose_natural_description(
+                summary=desc_text,
+                debate_question=debate_q,
+                cta_block=cta_block,
+                hashtags=clean_hashtags,
+                topics=live_trending_searches[:3],
             )
             return {
                 "title": final_title[:95],
@@ -863,56 +846,37 @@ def generate_dynamic_metadata(
     unique_words = list(dict.fromkeys(meaningful))
 
     content_lower = (content_text + " " + original_title).lower()
-    
-    # Core viral hashtags for Shorts algorithm
-    core_viral_hashtags = [
-        "#Shorts", "#YouTubeShorts", "#Viral", "#ViralShorts",
-        "#Trending", "#TrendingShorts", "#FYP", "#ForYou"
-    ]
-    
-    # Niche hashtags
     niche_hashtags = []
     if any(k in content_lower for k in ["bgmi", "pubg", "jonathan", "mortal", "scout", "dynamo", "clutch", "shayari"]):
-        niche_hashtags.extend(["#BGMI", "#BGMIShorts", "#BGMIShayari", "#JonathanGaming", "#Mortal", "#Scout", "#DynamoGaming", "#BGMIClutch", "#PUBGIndia"])
+        niche_hashtags.extend(["#BGMI", "#Gaming"])
     if any(k in content_lower for k in ["gta", "gta 6", "rockstar", "game", "gaming", "vice city"]):
-        niche_hashtags.extend(["#GTA6", "#GTA6Trailer", "#GTA6Gameplay", "#GamingShorts", "#RockstarGames", "#ViceCity"])
+        niche_hashtags.extend(["#GTA6", "#Gaming"])
     if any(k in content_lower for k in ["ai", "artificial intelligence", "robot", "robotics", "tech", "coding"]):
-        niche_hashtags.extend(["#AI", "#ArtificialIntelligence", "#TechShorts", "#FutureTech", "#HumanoidRobot", "#TechNews"])
+        niche_hashtags.extend(["#AI", "#Robotics", "#Tech"])
     if any(k in content_lower for k in ["isro", "space", "nasa", "black hole", "universe", "moon"]):
-        niche_hashtags.extend(["#Space", "#ISRO", "#NASA", "#BlackHole", "#Astronomy", "#ScienceFacts"])
+        niche_hashtags.extend(["#Space", "#Science", "#Physics"])
     if is_hindi:
-        niche_hashtags.extend(["#Hindi", "#ShortsHindi", "#HindiFacts", "#DesiTech"])
+        niche_hashtags.extend(["#Hindi"])
 
-    # Fallback keyword hashtags
-    keyword_hashtags = [f"#{w.capitalize()}" for w in unique_words[:8]]
-    all_raw = core_viral_hashtags + niche_hashtags + keyword_hashtags
-    clean_hashtags = []
-    seen = set()
-    for h in all_raw:
-        formatted = "#" + h.lstrip("#").replace(" ", "")
-        if formatted.lower() not in seen and len(formatted) > 2:
-            seen.add(formatted.lower())
-            clean_hashtags.append(formatted)
+    keyword_hashtags = [f"#{w.capitalize()}" for w in unique_words[:5]]
+    clean_hashtags = filter_organic_hashtags(niche_hashtags + keyword_hashtags + ["#Shorts"], min_count=3, max_count=5)
+    dynamic_tags = list(dict.fromkeys(
+        [w.capitalize() for w in unique_words[:8]] + live_trending_searches[:5] + ["Shorts"]
+    ))[:15]
 
-    dynamic_tags = list(dict.fromkeys(["Shorts", "Viral", "Trending", "YouTube Shorts"] + [w.capitalize() for w in unique_words[:10]] + live_trending_searches))[:18]
-
-    clean_title = original_title.strip(" .?!-")
-    if is_short:
-        final_title = f"{clean_title[:70]} 🤯 #Shorts" if "#shorts" not in clean_title.lower() else clean_title[:85]
-    else:
-        final_title = f"{clean_title[:78]} | Full Episode"
-
+    final_title = format_natural_short_title(original_title, is_short=is_short)
     cta_block = get_creator_config().build_cta_lines()
-    full_desc = (
-        f"{original_title}\n\n"
-        f"{cta_block}\n"
-        f"Drop your comments and perspective below 👇\n\n"
-        f"{' '.join(clean_hashtags[:18])}"
+    full_desc = compose_natural_description(
+        summary=original_title,
+        debate_question="",
+        cta_block=cta_block,
+        hashtags=clean_hashtags,
+        topics=live_trending_searches[:3],
     )
 
     return {
         "title": final_title,
-        "tags": dynamic_tags[:18],
+        "tags": dynamic_tags[:15],
         "description": full_desc,
         "debate_question": "",
     }

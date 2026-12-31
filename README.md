@@ -128,6 +128,7 @@ AI-Youtube-Shorts-Generator/
 ├── shorts_generator/             Core clipping engine (API & local backends)
 ├── pipeline/
 │   ├── creator_config.py         Centralized white-label branding & niche loader
+│   ├── humanizer.py              Natural style variation, organic pacing & outbound redaction
 │   ├── quota_manager.py          Rolling-24h cap & Pacific-midnight quota manager
 │   ├── youtube_public.py         Zero-API enhanced search + public YouTube RSS scanner
 │   ├── youtube_uploader.py       YouTube Data API v3 uploader with publishAt scheduling

@@ -9,6 +9,7 @@ import random
 import time
 import argparse
 from pipeline import run_pipeline, pick_channel_informed_topic, get_creator_config
+from pipeline.humanizer import human_jitter_seconds
 from pipeline.quota_manager import (
     YouTubeLimitError,
     classify_youtube_error,
@@ -225,8 +226,9 @@ def run_continuous_autopilot(
                 print("=" * 70 + "\n")
                 break
 
-            print(f"⏳ Cooldown: Waiting {format_duration(delay_seconds)} before starting the next video...")
-            remaining = delay_seconds
+            wait_cycle = human_jitter_seconds(delay_seconds, spread_ratio=0.30, minimum=15) if delay_seconds > 0 else 0
+            print(f"⏳ Cooldown: Waiting {format_duration(wait_cycle)} before starting the next video...")
+            remaining = wait_cycle
             while remaining > 0:
                 step = min(15, remaining)
                 if remaining <= 30 or remaining % 60 == 0:

@@ -6,6 +6,7 @@ without editing a single line of Python code.
 """
 import os
 import json
+import random
 from dataclasses import dataclass, field
 from typing import Dict, List
 from dotenv import load_dotenv
@@ -95,12 +96,19 @@ class CreatorConfig:
         return _sanitize_hashtag(self.brand_name)
 
     def build_cta_lines(self) -> str:
-        """Build clean description CTA block using only links configured by this creator."""
-        lines = [f"🚨 Subscribe to {self.display_handle} for {self.niche_tagline}! 🚀"]
-        if self.effective_channel_url:
-            lines.append(f"📺 Channel: {self.effective_channel_url}")
-        if self.website_url:
-            lines.append(f"🌐 Website Hub: {self.website_url}")
+        """Build a natural, varied creator sign-off using only links configured by this creator."""
+        signoffs = [
+            f"More clips on {self.display_handle} ({self.niche_tagline}).",
+            f"Follow {self.display_handle} for {self.niche_tagline}.",
+            f"Subscribe to {self.display_handle} if you want {self.niche_tagline}.",
+            f"New videos every week on {self.display_handle}.",
+            f"Thanks for watching — more coming on {self.display_handle}.",
+        ]
+        lines = [random.choice(signoffs)]
+        if self.effective_channel_url and random.random() < 0.70:
+            lines.append(f"Channel: {self.effective_channel_url}")
+        if self.website_url and random.random() < 0.75:
+            lines.append(f"More: {self.website_url}")
         return "\n".join(lines)
 
 

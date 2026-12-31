@@ -13,6 +13,7 @@ Three stages per highlight:
      audio normalization (when audio is present), yuv420p + faststart for mobile.
 """
 import os
+import random
 import subprocess
 from typing import Dict, List, Optional, Tuple
 
@@ -567,6 +568,7 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
 
     # Pre-render hook banner once & cache caption strips per (group_idx, active_word_idx)
     banner_cache = _render_hook_banner_strip(hook_title, out_w) if (enable_banner and hook_title) else None
+    banner_duration = round(random.uniform(2.35, 3.10), 2)
     subtitle_cache: Dict = {}
 
     # Precompute center-crop window for fast aspect-preserving bokeh background
@@ -646,7 +648,7 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
             final_frame = blurred_bg
 
         # Viral overlays: opening hook banner + animated word captions + retention progress bar
-        if banner_cache and frame_time <= 2.8:
+        if banner_cache and frame_time <= banner_duration:
             _draw_hook_banner(final_frame, frame_time, banner_cache, out_w, out_h)
         if has_subtitles:
             _draw_animated_subtitles(final_frame, frame_time, subtitle_groups, out_w, out_h, cv2, strip_cache=subtitle_cache)
@@ -658,14 +660,17 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
     cap.release()
     writer.release()
 
-    # Final FFmpeg polish + mux audio with -14 LUFS loudness normalization & mobile-ready encoding
+    # Final FFmpeg polish + mux audio with -14 LUFS loudness normalization & clean container metadata
     has_audio = _has_audio_stream(in_path)
-    video_filter = "eq=contrast=1.04:saturation=1.08:brightness=0.01,unsharp=5:5:0.35:3:3:0.0"
+    contrast = round(random.uniform(1.02, 1.05), 2)
+    saturation = round(random.uniform(1.05, 1.09), 2)
+    video_filter = f"eq=contrast={contrast}:saturation={saturation}:brightness=0.01,unsharp=5:5:0.35:3:3:0.0"
 
     base_cmd = [
         "ffmpeg", "-y", "-loglevel", "error",
         "-i", silent_path,
         "-i", in_path,
+        "-map_metadata", "-1",
         "-vf", video_filter,
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
         "-profile:v", "high", "-pix_fmt", "yuv420p",
