@@ -1,9 +1,9 @@
-"""Dev.to Continuous SEO Article & Viral Roundup Promoter for ByteWave AI Shorts.
+"""Dev.to Continuous SEO Article & Viral Roundup Promoter for Creator Shorts.
 
 Features:
   - Maps Shorts to REAL high-traffic Dev.to community tags (filtering out #fyp / #shorts noise)
   - Uses Gemini AI to craft scroll-stopping viral hooks, emojis, key takeaways & debate questions
-  - Promotes BOTH @ByteWaveDaily YouTube link AND our official Website Hub
+  - Promotes your configured YouTube channel & optional Website Hub from `.env`
   - Publishes all scanned Shorts one by one; once all are published, continues non-stop
     by creating fresh shuffled Best-Of Viral Roundups of your highest-performing Shorts!
 """
@@ -14,14 +14,13 @@ import random
 import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
+from pipeline.creator_config import get_creator_config
 
 load_dotenv()
 
 DEVTO_API_URL = "https://dev.to/api/articles"
 PUBLISHED_LOG_FILE = os.path.join("data", "devto_published.json")
 STATE_FILE = os.path.join("data", "devto_state.json")
-CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
-WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
 _rate_limited_until = 0.0
 
@@ -128,7 +127,9 @@ def _viral_hashtag_footer(title: str, community_tags: List[str]) -> str:
     else:
         pool = TOP_VIRAL_HASHTAG_POOLS["ai"]
     dev_tags = " ".join(f"#{tag}" for tag in community_tags)
-    return f"{pool} {dev_tags} #ByteWaveAI #YouTubeShorts"
+    brand_tag = get_creator_config().effective_hashtag
+    extra = f" {brand_tag}" if brand_tag else ""
+    return f"{pool} {dev_tags}{extra} #YouTubeShorts"
 
 
 def _generate_viral_devto_body(clean_title: str, video_id: str, description: str, hashtags_str: str) -> str:
@@ -172,15 +173,20 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
             f"💬 **Is this the future or overhyped? Drop your thoughts below!** 👇"
         )
 
+    cfg = get_creator_config()
+    links_md = []
+    if cfg.website_url:
+        links_md.append(f"- 🔥 **Top Viral Shorts Leaderboard & Hub:** [{cfg.website_url}]({cfg.website_url})")
+    if cfg.effective_channel_url:
+        links_md.append(f"- 🔔 **Subscribe to {cfg.brand_name} on YouTube:** [{cfg.effective_channel_url}]({cfg.effective_channel_url})")
+    links_block = ("\n---\n### 🌐 Explore More\n" + "\n".join(links_md) + "\n\n") if links_md else "\n"
+
     return (
         f"{{% youtube {video_id} %}}\n\n"
         f"{ai_section}\n\n"
-        f"▶️ **Watch the Full 60s Short on YouTube:** [{short_url}]({short_url})\n\n"
-        f"---\n"
-        f"### 🌐 Explore Our Full AI & Future Tech Portal\n"
-        f"- 🔥 **Top Viral Shorts Leaderboard & Live Hub:** [{WEBSITE_URL}]({WEBSITE_URL})\n"
-        f"- 🔔 **Subscribe to ByteWave AI on YouTube:** [{CHANNEL_URL}]({CHANNEL_URL})\n\n"
-        f"👍 *Hit Like & Subscribe if you enjoy mind-bending 60-second tech breakdowns!*\n\n"
+        f"▶️ **Watch the Full 60s Short on YouTube:** [{short_url}]({short_url})\n"
+        f"{links_block}"
+        f"👍 *Hit Like & Subscribe if you enjoy 60-second breakdowns!*\n\n"
         f"{hashtags_str}\n"
     )
 
@@ -286,16 +292,21 @@ def _publish_shuffled_roundup_to_devto(videos: List[Dict]) -> Optional[str]:
         for p in picks
     ])
 
+    cfg = get_creator_config()
+    links_md = []
+    if cfg.website_url:
+        links_md.append(f"- 🎯 **Interactive Creator Showcase & Best Shorts:** [{cfg.website_url}]({cfg.website_url})")
+    if cfg.effective_channel_url:
+        links_md.append(f"- 🔔 **Subscribe to {cfg.display_handle} on YouTube:** [{cfg.effective_channel_url}]({cfg.effective_channel_url})")
+    links_block = ("\n---\n### 🌐 Watch More & Subscribe\n" + "\n".join(links_md) + "\n\n") if links_md else "\n"
+
     body_md = (
         f"{{% youtube {lead['id']} %}}\n\n"
-        f"🚀 Looking for the sharpest 60-second breakdowns across **AI, Quantum Physics, Space & Future Tech**? "
-        f"Here are 3 top-performing ByteWave AI Shorts making waves right now:\n\n"
+        f"🚀 Looking for the sharpest 60-second breakdowns across **{cfg.niche}**? "
+        f"Here are 3 top-performing {cfg.brand_name} Shorts making waves right now:\n\n"
         f"### 🔥 Featured Top Shorts\n"
-        f"{bullets}\n\n"
-        f"---\n"
-        f"### 🌐 Watch Full Viral Leaderboard & Subscribe\n"
-        f"- 🎯 **Interactive Creator Showcase & Best Shorts:** [{WEBSITE_URL}]({WEBSITE_URL})\n"
-        f"- 🔔 **Subscribe to @ByteWaveDaily on YouTube:** [{CHANNEL_URL}]({CHANNEL_URL})\n\n"
+        f"{bullets}\n"
+        f"{links_block}"
         f"💬 *Which topic should we cover next? Comment below!* 👇\n\n"
         f"{hashtags_str}\n"
     )

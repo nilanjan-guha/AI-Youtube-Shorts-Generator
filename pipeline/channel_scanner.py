@@ -246,11 +246,15 @@ def analyze_channel_success_factors(top_videos: List[Dict]) -> Dict:
     if not api_key:
         return {}
 
-    # Filter out generic duplicate fallback titles and off-niche crypto wallet tutorials
+    from .creator_config import get_creator_config
+    cfg = get_creator_config()
+    excluded = [k.lower() for k in cfg.excluded_topics]
+
+    # Filter out generic duplicate fallback titles and creator-excluded topics
     clean_winners = [
         v for v in top_videos
         if not _is_generic_title(v.get("title", ""))
-        and not any(k in v.get("title", "").lower() for k in ("ethereum", "ledger wallet", "seed phrase", "crypto wallet", "bgmi", "pubg"))
+        and not any(k in v.get("title", "").lower() for k in excluded)
     ]
     top_performers = (clean_winners or top_videos)[:12]
     titles_summary = "\n".join([
@@ -258,18 +262,23 @@ def analyze_channel_success_factors(top_videos: List[Dict]) -> Dict:
         for v in top_performers
     ])
 
+    avoid_line = (
+        f"Do NOT recommend these excluded topics: {', '.join(cfg.excluded_topics)}.\n"
+        if cfg.excluded_topics
+        else ""
+    )
+
     prompt = f"""You are a YouTube Shorts growth strategist.
 Analyze the highest-viewed recent videos from this channel:
 
 {titles_summary}
 
-Stay strictly inside this channel's winning core niche:
-AI, Robotics, Bionic Tech, Autonomous Drones, Defense Tech, Electronic Warfare, and Real-Time Game-Engine/GPU Physics.
-Do NOT recommend crypto wallet tutorials, BGMI, motivational podcasts, or unrelated news.
-
+Stay strictly inside this channel's configured core niche:
+{cfg.niche}.
+{avoid_line}
 Determine:
 1. Why these specific videos outperformed the rest.
-2. Core winning sub-niches (strictly inside AI / Robotics / Defense Tech / Game-Engine Physics).
+2. Core winning sub-niches (strictly inside {cfg.niche}).
 3. Generate 12 fresh 2-to-5 word YouTube search keywords modeled directly after the top-viewed videos above.
 
 Respond ONLY in valid JSON format with this exact structure:

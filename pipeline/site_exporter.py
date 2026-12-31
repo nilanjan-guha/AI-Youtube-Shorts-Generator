@@ -5,6 +5,7 @@ import time
 from typing import Dict, List, Optional
 from pipeline.youtube_uploader import get_authenticated_service
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
+from pipeline.creator_config import get_creator_config
 from pipeline.quota_manager import is_uploads_only_api_mode, record_api_units
 
 OUTPUT_JSON = os.path.join("docs", "data", "shorts.json")
@@ -34,11 +35,12 @@ def export_site_data(
     In default uploads-only API mode, uses 0 YouTube Data API units (preserves previous
     subscriber/view counters and uses preloaded or zero-API RSS/cache Shorts).
     """
+    cfg = get_creator_config()
     stats_payload = {
-        "channel_name": "ByteWave AI",
-        "channel_handle": "@ByteWaveDaily",
-        "channel_url": "https://www.youtube.com/@ByteWaveDaily",
-        "website_url": "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/",
+        "channel_name": cfg.brand_name,
+        "channel_handle": cfg.display_handle,
+        "channel_url": cfg.effective_channel_url,
+        "website_url": cfg.website_url,
         "subscribers": 0,
         "total_views": 0,
         "video_count": 0,
@@ -66,7 +68,7 @@ def export_site_data(
                 if ch.get("items"):
                     item = ch["items"][0]
                     st = item.get("statistics", {})
-                    stats_payload["channel_name"] = item["snippet"].get("title", "ByteWave AI")
+                    stats_payload["channel_name"] = item["snippet"].get("title", cfg.brand_name)
                     stats_payload["subscribers"] = int(st.get("subscriberCount", 0))
                     stats_payload["total_views"] = int(st.get("viewCount", 0))
                     stats_payload["video_count"] = int(st.get("videoCount", 0))

@@ -1,4 +1,4 @@
-"""Tool to clean up duplicate Shorts on YouTube Channel ByteWave AI.
+"""Tool to clean up duplicate Shorts on your YouTube Channel.
 
 Scans all uploaded videos, identifies videos with identical titles,
 keeps the oldest one (or the one with the highest views/likes),
@@ -19,11 +19,13 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from pipeline.youtube_uploader import get_authenticated_service
+from pipeline.creator_config import get_creator_config
 
 
 def clean_duplicate_shorts(dry_run: bool = False, max_pages: int = 5):
+    brand = get_creator_config().brand_name.upper()
     print("=" * 65)
-    print("      BYTEWAVE AI: DUPLICATE SHORTS CLEANER")
+    print(f"      {brand}: DUPLICATE SHORTS CLEANER")
     print("=" * 65)
 
     yt = get_authenticated_service()

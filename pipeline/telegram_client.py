@@ -48,12 +48,16 @@ async def verify_connection() -> bool:
 
 if __name__ == "__main__":
     async def _interactive_login():
+        from pipeline.creator_config import get_creator_config
+
         client = create_telegram_client()
+        default_cc = get_creator_config().default_country_code
 
         def _phone_prompt():
-            num = input("Please enter your phone (with country code, e.g. +919734147131): ").strip()
-            if num.isdigit() and len(num) == 10:
-                num = "+91" + num
+            num = input("Please enter your phone number with country code (e.g. +15551234567): ").strip()
+            if num.isdigit() and len(num) == 10 and default_cc:
+                prefix = default_cc if default_cc.startswith("+") else f"+{default_cc}"
+                num = prefix + num
             return num
 
         await client.start(phone=_phone_prompt)

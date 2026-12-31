@@ -6,7 +6,7 @@ Features:
   - Pre-filters read-only groups before joining & automatically leaves any restricted group
   - Tracks every group in data/telegram_groups.json with strict 24-hour per-group cooldown
   - Handles FloodWait gracefully without crashing continuous loops
-  - Promotes your BEST-performing & latest Shorts with hooks, emojis, hashtags & @ByteWaveDaily CTA
+  - Promotes your BEST-performing & latest Shorts with hooks, emojis, hashtags & configured channel CTA
 """
 import os
 import sys
@@ -30,11 +30,10 @@ from telethon.errors import (
 )
 from pipeline.telegram_client import create_telegram_client
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
+from pipeline.creator_config import get_creator_config
 
 GROUPS_DB_FILE = os.path.join("data", "telegram_groups.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day) per group
-CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
-WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
 _next_join_allowed_at = 0.0
 
@@ -69,31 +68,34 @@ HOOK_MESSAGES = [
     (
         "🤯 {hook_title}\n\n"
         "▶️ Watch this 60s viral Short 👉 {short_url}\n"
-        "🌐 Explore our Top Shorts Website 👉 {website_url}\n"
-        "🚀 Daily AI, Quantum & Geopolitics Shorts 👉 {channel_url}\n"
+        "{website_line}"
+        "{channel_line}"
         "👍 Hit Like & Subscribe if this blew your mind!\n\n"
         "{hashtags}"
     ),
     (
         "🚨 Wait until you hear this: {hook_title} 🔥\n\n"
         "🎬 Watch here 👉 {short_url}\n"
-        "🌐 Watch Best Viral Leaderboard 👉 {website_url}\n"
-        "🔔 Subscribe to **ByteWave AI** 👉 {channel_url}\n\n"
+        "{website_line}"
+        "{channel_line}\n"
         "{hashtags}"
     ),
     (
         "⚡ {hook_title} 🤯\n\n"
         "👀 Full 60-second Short 👉 {short_url}\n"
-        "🌐 Official Creator Portal 👉 {website_url}\n"
-        "❤️ Support & Subscribe on YouTube 👉 {channel_url}\n\n"
+        "{website_line}"
+        "{channel_line}\n"
         "{hashtags}"
     ),
 ]
 
 
 def _build_hashtags(title: str) -> str:
+    cfg = get_creator_config()
     t = title.lower()
-    tags = ["#Shorts", "#YouTubeShorts", "#ByteWaveAI", "#Viral", "#Trending", "#FutureTech"]
+    tags = ["#Shorts", "#YouTubeShorts", "#Viral", "#Trending", "#FutureTech"]
+    if cfg.effective_hashtag:
+        tags.insert(2, cfg.effective_hashtag)
     if any(k in t for k in ("ai", "agi", "robot", "gpt", "deepseek", "clone", "prosthetic")):
         tags.extend(["#AI", "#ArtificialIntelligence", "#MachineLearning", "#Robotics"])
     if any(k in t for k in ("quantum", "multiverse", "universe", "space", "webb", "black hole")):
@@ -107,6 +109,7 @@ def _build_hashtags(title: str) -> str:
 
 def _build_promo_message(shorts: List[Dict]) -> str:
     """Build an engaging hook + emoji + targeted hashtag promo using shuffled best/latest Shorts."""
+    cfg = get_creator_config()
     template = random.choice(HOOK_MESSAGES)
     if shorts:
         pool = shorts[:25]
@@ -120,14 +123,16 @@ def _build_promo_message(shorts: List[Dict]) -> str:
         )
         short_url = pick.get("url") or f"https://youtube.com/shorts/{pick['id']}"
     else:
-        hook_title = "Mind-blowing AI, Quantum Physics & Geopolitics in 60 seconds!"
-        short_url = CHANNEL_URL
+        hook_title = f"Mind-blowing {cfg.niche} in 60 seconds!"
+        short_url = cfg.effective_channel_url or "https://www.youtube.com"
     hashtags = _build_hashtags(hook_title)
+    website_line = f"🌐 Explore our Top Shorts Hub 👉 {cfg.website_url}\n" if cfg.website_url else ""
+    channel_line = f"🔔 Subscribe to **{cfg.brand_name}** 👉 {cfg.effective_channel_url}\n" if cfg.effective_channel_url else ""
     return template.format(
         hook_title=hook_title,
         short_url=short_url,
-        website_url=WEBSITE_URL,
-        channel_url=CHANNEL_URL,
+        website_line=website_line,
+        channel_line=channel_line,
         hashtags=hashtags,
     )
 

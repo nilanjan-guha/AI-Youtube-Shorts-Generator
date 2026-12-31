@@ -1,11 +1,20 @@
 -r requirements.txt
 
-# Optional dependencies for --mode local.
+# Core dependencies for --mode local (offline transcription, LLM ranking, vertical crop)
 yt-dlp>=2024.1.1
 faster-whisper>=1.0.0
 openai>=1.0.0
 google-genai>=1.0.0
 opencv-python>=4.8.0
 Pillow>=10.0.0
-# torch is only needed if you want CUDA Whisper. CPU works without it.
+
+# YouTube Data API v3 OAuth uploader & channel analytics
+google-api-python-client>=2.100.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+
+# Optional: Telegram promoter (`promote.py`)
+telethon>=1.34.0
+
+# Optional: torch is only needed if you want CUDA Whisper. CPU works without it.
 # torch>=2.0

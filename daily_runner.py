@@ -8,7 +8,7 @@ import json
 import random
 import time
 import argparse
-from pipeline import run_pipeline, pick_channel_informed_topic
+from pipeline import run_pipeline, pick_channel_informed_topic, get_creator_config
 from pipeline.news_scanner import discover_news_informed_query
 from pipeline.quota_manager import (
     YouTubeLimitError,
@@ -102,23 +102,23 @@ def pick_viral_topic() -> str:
         if live_query:
             return live_query
 
-    # 3. Dynamic AI Generation with Gemini (strictly AI / Robotics / Defense Tech / GPU Physics)
+    # 3. Dynamic AI Generation with Gemini tailored to the creator's configured niche
     api_key = os.getenv("GEMINI_API_KEY")
     if api_key and random.random() < 0.60:
         try:
             from google import genai
+            cfg = get_creator_config()
             client = genai.Client(api_key=api_key)
-            angle = random.choice([
-                "humanoid robots, tesla optimus, boston dynamics atlas, or agile robotic arms",
-                "bionic prosthetic arms, brain-computer interfaces, neuralink, or exoskeleton suits",
-                "autonomous drone swarms, electronic warfare jamming, or AI defense drones",
-                "stealth fighter tech, hypersonic defense systems, or military robotics engineering",
-                "autonomous AI agents, deepseek, multimodal vision AI, or edge AI chips",
-                "unreal engine 5 physics, real-time GPU simulation, neural NPCs, or custom game engines",
-            ])
+            angle = random.choice(cfg.niche_angles)
+            avoid_clause = (
+                f"Do NOT output topics related to: {', '.join(cfg.excluded_topics)}.\n"
+                if cfg.excluded_topics
+                else ""
+            )
             prompt = (
                 f"Give 1 short 2 to 5 word YouTube search keyword to find high-view videos about: {angle}.\n"
-                f"Do NOT output crypto, wallet, BGMI, motivational podcast, or general politics topics.\n"
+                f"Channel niche: {cfg.niche}.\n"
+                f"{avoid_clause}"
                 f"Output ONLY the short keyword phrase, nothing else."
             )
             for model_name in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", os.getenv("GEMINI_MODEL", "gemini-3.5-flash")):
@@ -176,8 +176,9 @@ def run_continuous_autopilot(
     cycle = 1
     num_shorts = max(1, num_shorts)
     
+    brand = get_creator_config().brand_name.upper()
     print("\n" + "=" * 70)
-    print("      BYTEWAVE AI: CONTINUOUS 24/7 AUTOPILOT ACTIVATED")
+    print(f"      {brand}: CONTINUOUS 24/7 AUTOPILOT ACTIVATED")
     if max_cycles > 0:
         print(f"  Target Run Limit: {max_cycles} cycle(s) ({max_cycles * num_shorts} Shorts total)")
     else:

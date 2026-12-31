@@ -31,6 +31,7 @@ from .youtube_uploader import (
     post_pinned_comment,
     generate_engagement_comment,
 )
+from .creator_config import get_creator_config
 from .quota_manager import (
     YouTubeLimitError,
     check_can_upload_before_cycle,
@@ -412,9 +413,10 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
             _depth=1,
         )
 
-    # TIER 3: Guaranteed fallback from curated tight-niche queries
+    # TIER 3: Guaranteed fallback from configured creator niche queries
     if not found_videos and _depth <= 1:
-        fallback_q = random.choice(_FALLBACK_QUERIES)
+        cfg_fallbacks = get_creator_config().fallback_queries or _FALLBACK_QUERIES
+        fallback_q = random.choice(cfg_fallbacks)
         print(f" -> Tier 3 guaranteed fallback: '{fallback_q}'")
         return search_youtube_videos(
             fallback_q,
@@ -843,15 +845,14 @@ def generate_dynamic_metadata(
             else:
                 final_title = f"{title[:78]} | Full Episode"
 
+            cta_block = get_creator_config().build_cta_lines()
             full_desc = (
                 f"{desc_text}\n\n"
                 f"🔥 QUESTION FOR YOU:\n"
                 f"{debate_q}\n"
                 f"Drop your answer in the comments below! 👇\n\n"
                 f"🔍 Topics Covered: {', '.join(live_trending_searches[:4])}\n\n"
-                f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum, Space & Geopolitics Shorts! 🚀\n"
-                f"📺 Channel: https://www.youtube.com/@ByteWaveDaily\n"
-                f"🌐 Website Hub & Top Shorts: https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/\n\n"
+                f"{cta_block}\n\n"
                 f"{' '.join(clean_hashtags[:10])}"
             )
             return {
@@ -909,11 +910,10 @@ def generate_dynamic_metadata(
     else:
         final_title = f"{clean_title[:78]} | Full Episode"
 
+    cta_block = get_creator_config().build_cta_lines()
     full_desc = (
         f"{original_title}\n\n"
-        f"🚨 Subscribe to @ByteWaveDaily for daily AI, Quantum & Future Tech Shorts! 🚀\n"
-        f"📺 Channel: https://www.youtube.com/@ByteWaveDaily\n"
-        f"🌐 Website Hub & Top Shorts: https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/\n"
+        f"{cta_block}\n"
         f"Drop your comments and perspective below 👇\n\n"
         f"{' '.join(clean_hashtags[:18])}"
     )

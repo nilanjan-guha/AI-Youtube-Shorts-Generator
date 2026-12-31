@@ -1,4 +1,4 @@
-"""ByteWave AI - YouTube Channel Analytics & Growth Diagnostic Desktop App.
+"""YouTube Channel Analytics & Growth Diagnostic Desktop App.
 
 Features:
 - Modern dark-mode Desktop GUI (Tkinter + Canvas charts).
@@ -30,7 +30,7 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from pipeline import get_authenticated_service
+from pipeline import get_authenticated_service, get_creator_config
 
 TARGET_SUBS = 1000
 TARGET_VIEWS = 10_000_000  # 10M for Shorts Monetization
@@ -50,7 +50,7 @@ TEXT_MUTED = "#9e9eb4"
 class YouTubeStudioDesktopApp:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title("ByteWave AI — YouTube Channel Intelligence & Growth Studio")
+        self.root.title(f"{get_creator_config().brand_name} — YouTube Channel Intelligence & Growth Studio")
         self.root.geometry("1100x780")
         self.root.minsize(980, 680)
         self.root.configure(bg=BG_DARK)

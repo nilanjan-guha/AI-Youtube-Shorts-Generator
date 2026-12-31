@@ -40,10 +40,11 @@ def main() -> int:
     # If no URL is provided, run the autonomous pipeline on a viral topic automatically!
     if not args.url:
         from daily_runner import pick_viral_topic
-        from pipeline import run_pipeline, YouTubeLimitError
+        from pipeline import run_pipeline, YouTubeLimitError, get_creator_config
         topic = pick_viral_topic()
+        brand = get_creator_config().brand_name.upper()
         print("\n" + "=" * 70)
-        print("      BYTEWAVE AI: AUTONOMOUS VIRAL SHORTS GENERATOR")
+        print(f"      {brand}: AUTONOMOUS VIRAL SHORTS GENERATOR")
         print("=" * 70)
         print(f"🎯 Auto-Selected Viral Topic: '{topic}'")
         print(f"🎬 Generating: {args.num_clips} Shorts (Vertical 9:16)")

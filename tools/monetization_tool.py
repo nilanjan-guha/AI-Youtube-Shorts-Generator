@@ -1,4 +1,4 @@
-"""Monetization & Channel Growth Diagnostic Tool for ByteWave AI.
+"""Monetization & Channel Growth Diagnostic Tool for YouTube Creators.
 
 Tracks channel readiness towards YouTube Partner Program (YPP) requirements:
   - 1,000 Subscribers
@@ -21,7 +21,7 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from pipeline import get_authenticated_service
+from pipeline import get_authenticated_service, get_creator_config
 
 TARGET_SUBS = 1000
 TARGET_VIEWS = 10_000_000  # 10 Million views for Shorts YPP
@@ -29,8 +29,9 @@ TARGET_VIEWS = 10_000_000  # 10 Million views for Shorts YPP
 
 def fetch_channel_overview():
     """Fetch live channel statistics and analyze monetization status."""
+    brand = get_creator_config().brand_name.upper()
     print("=" * 65)
-    print("      BYTEWAVE AI: YOUTUBE MONETIZATION DASHBOARD")
+    print(f"      {brand}: YOUTUBE MONETIZATION DASHBOARD")
     print("=" * 65)
     
     yt = get_authenticated_service()

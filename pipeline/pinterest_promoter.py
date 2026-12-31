@@ -1,9 +1,9 @@
-"""Pinterest Daily Video/Pin Promoter for ByteWave AI Shorts.
+"""Pinterest Daily Video/Pin Promoter for Creator Shorts.
 
 Features:
-  - Finds or creates a public Pinterest board ("ByteWave AI Viral Shorts")
+  - Finds or creates a public Pinterest board configured via PINTEREST_BOARD_NAME
   - Creates a Pin with your best Short's thumbnail, curiosity hook, hashtags,
-    and direct link to your YouTube Short / @ByteWaveDaily
+    and direct link to your YouTube Short / Channel
   - Enforces a strict 24-hour anti-spam cooldown per Short (data/pinterest_state.json)
   - Safely reports if Pinterest app access is still pending/denied for write scopes
 """
@@ -13,15 +13,13 @@ import time
 import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
+from pipeline.creator_config import get_creator_config
 
 load_dotenv()
 
 PINTEREST_API_BASE = "https://api.pinterest.com/v5"
 STATE_FILE = os.path.join("data", "pinterest_state.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day)
-DEFAULT_BOARD_NAME = "ByteWave AI Viral Shorts"
-CHANNEL_URL = "https://www.youtube.com/@ByteWaveDaily"
-WEBSITE_URL = "https://nilanjan-guha.github.io/AI-Youtube-Shorts-Generator/"
 
 
 def _load_state() -> Dict:
@@ -41,15 +39,17 @@ def _save_state(state: Dict):
 
 
 def _get_or_create_board(headers: Dict) -> Optional[str]:
-    """Return existing board_id or create DEFAULT_BOARD_NAME on Pinterest."""
+    """Return existing board_id or create the configured Pinterest board."""
+    cfg = get_creator_config()
+    board_name = cfg.pinterest_board_name
     resp = requests.get(f"{PINTEREST_API_BASE}/boards", headers=headers, timeout=15)
     if resp.status_code in (401, 403):
         msg = resp.text[:200]
         print(f"[Pinterest Promoter] API access restricted ({resp.status_code}): {msg}")
         print(
-            "[Pinterest Promoter] Note: App #1656421 currently has 'Trial access denied' "
-            "(read-only scopes without pins:write/boards:write). "
-            "Once Pinterest approves Standard/Trial write access, update PINTEREST_ACCESS_TOKEN in .env."
+            "[Pinterest Promoter] Note: Your Pinterest app currently lacks write scopes "
+            "(pins:write / boards:write). Once approved in Pinterest Developer Portal, "
+            "update PINTEREST_ACCESS_TOKEN in .env."
         )
         return None
 
@@ -57,7 +57,7 @@ def _get_or_create_board(headers: Dict) -> Optional[str]:
         items = resp.json().get("items", [])
         if items:
             for b in items:
-                if DEFAULT_BOARD_NAME.lower() in b.get("name", "").lower():
+                if board_name.lower() in b.get("name", "").lower():
                     return b["id"]
             return items[0]["id"]
 
@@ -66,8 +66,8 @@ def _get_or_create_board(headers: Dict) -> Optional[str]:
             f"{PINTEREST_API_BASE}/boards",
             headers=headers,
             json={
-                "name": DEFAULT_BOARD_NAME,
-                "description": "Mind-bending AI, Quantum Physics & Geopolitics Shorts by @ByteWaveDaily",
+                "name": board_name,
+                "description": f"{cfg.niche_tagline} by {cfg.display_handle}",
                 "privacy": "PUBLIC",
             },
             timeout=15,
@@ -115,17 +115,20 @@ def run_pinterest_daily_promotion(best_shorts: List[Dict], max_pins: int = 2) ->
         import random
         candidates = random.sample(best_shorts[:20], min(max_pins, len(best_shorts[:20])))
 
+    cfg = get_creator_config()
+    brand_tag = f" {cfg.effective_hashtag}" if cfg.effective_hashtag else ""
     pinned = 0
     for short in candidates[:max_pins]:
         clean_title = short["title"].replace("#Shorts", "").replace("#shorts", "").strip()[:100]
         short_url = short.get("url") or f"https://youtube.com/shorts/{short['id']}"
         thumb_url = short.get("thumb_url") or f"https://i.ytimg.com/vi/{short['id']}/hqdefault.jpg"
-        description = (
-            f"🤯 {clean_title}\n\n"
-            f"▶️ Watch Short & Subscribe to ByteWave AI 👉 {CHANNEL_URL}\n"
-            f"🌐 Full Viral Shorts Showcase 👉 {WEBSITE_URL}\n\n"
-            f"#AI #ArtificialIntelligence #FutureTech #QuantumPhysics #Space #Robotics #TechNews #Shorts #ByteWaveAI"
-        )[:500]
+        cta_parts = [f"🤯 {clean_title}\n"]
+        if cfg.effective_channel_url:
+            cta_parts.append(f"▶️ Watch Short & Subscribe to {cfg.brand_name} 👉 {cfg.effective_channel_url}")
+        if cfg.website_url:
+            cta_parts.append(f"🌐 Full Viral Shorts Showcase 👉 {cfg.website_url}")
+        cta_parts.append(f"\n#AI #FutureTech #Science #TechNews #Shorts{brand_tag}")
+        description = "\n".join(cta_parts)[:500]
 
         payload = {
             "board_id": board_id,

@@ -1,10 +1,10 @@
-"""Unified Continuous Multi-Platform Promoter for ByteWave AI.
+"""Unified Continuous Multi-Platform Promoter for Creator Shorts.
 
 Runs continuously in a non-stop loop (until Ctrl+C):
-  1. Scans your YouTube channel for Top Most-Viewed & Latest Shorts
+  1. Scans your YouTube channel for Top Most-Viewed & Latest Shorts (0 API units)
   2. Publishes un-posted Shorts ONE BY ONE to Dev.to with Gemini viral hooks,
      emojis, high-traffic Dev.to community hashtags (#ai, #technology, #science, #web3),
-     and embedded YouTube Shorts linking back to @ByteWaveDaily
+     and embedded YouTube Shorts linking back to your configured YouTube channel
   3. Checks/pins to Pinterest (when write access is enabled on your app)
   4. Runs Telegram discovery & 24h anti-spam posting (joins open groups, leaves locked ones,
      respects FloodWait without stopping the loop)
@@ -17,6 +17,7 @@ import time
 import asyncio
 import argparse
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
+from pipeline.creator_config import get_creator_config
 from pipeline.devto_promoter import run_devto_daily_promotion
 from pipeline.pinterest_promoter import run_pinterest_daily_promotion
 from pipeline.telegram_promoter import run_telegram_round
@@ -24,7 +25,8 @@ from pipeline.site_exporter import export_site_data
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="ByteWave AI Continuous Multi-Platform Promoter")
+    cfg = get_creator_config()
+    parser = argparse.ArgumentParser(description=f"{cfg.brand_name} Continuous Multi-Platform Promoter")
     parser.add_argument("--once", action="store_true", help="Run only one cycle instead of looping continuously")
     parser.add_argument("--tg-joins", type=int, default=3, help="Max new Telegram joins per cycle (default: 3)")
     parser.add_argument("--tg-posts", type=int, default=5, help="Max Telegram posts per cycle (default: 5)")
@@ -35,8 +37,9 @@ async def main():
     args = parser.parse_args()
 
     print("\n" + "=" * 72)
-    print("   BYTEWAVE AI: CONTINUOUS MULTI-PLATFORM VIRAL PROMOTER")
-    print("   Channel: https://www.youtube.com/@ByteWaveDaily")
+    print(f"   {cfg.brand_name.upper()}: CONTINUOUS MULTI-PLATFORM VIRAL PROMOTER")
+    if cfg.effective_channel_url:
+        print(f"   Channel: {cfg.effective_channel_url}")
     print(f"   Mode: {'SINGLE RUN' if args.once else f'CONTINUOUS LOOP (every {args.delay}s, Ctrl+C to stop)'}")
     print("=" * 72)
 

@@ -494,8 +494,11 @@ def print_quota_status(sync: bool = True, api_sync: bool = False):
     Uses 0 YouTube Data API units by default (syncs via public RSS feed).
     Pass `api_sync=True` only when you explicitly want live channel stats from the API.
     """
+    from .creator_config import get_creator_config
+
+    brand = get_creator_config().brand_name.upper()
     print("\n" + "=" * 72)
-    print("   BYTEWAVE AI: YOUTUBE UPLOAD LIMIT & API QUOTA DIAGNOSTICS")
+    print(f"   {brand}: YOUTUBE UPLOAD LIMIT & API QUOTA DIAGNOSTICS")
     print("=" * 72)
 
     yt = None

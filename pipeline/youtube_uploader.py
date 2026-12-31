@@ -72,10 +72,13 @@ def upload_video(
     If `publish_at` (ISO-8601 UTC string, e.g. '2026-12-31T14:00:00Z') is provided,
     YouTube requires `privacyStatus='private'` and automatically publishes at that time.
     """
+    from .creator_config import get_creator_config
+
     tags = tags or ["Shorts"]
     clean_lang = str(language or "en").lower().strip()[:2]
     if clean_lang not in ("en", "hi"):
         clean_lang = "en"
+    resolved_category = get_creator_config().youtube_category_id or category_id or "28"
 
     status_block = {
         "privacyStatus": "private" if publish_at else privacy_status,
@@ -89,7 +92,7 @@ def upload_video(
             "title": title[:100],
             "description": description[:5000],
             "tags": tags,
-            "categoryId": "28",  # Science & Technology category ID
+            "categoryId": resolved_category,
             "defaultLanguage": clean_lang,
             "defaultAudioLanguage": clean_lang,
         },
