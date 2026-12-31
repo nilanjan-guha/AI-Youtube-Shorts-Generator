@@ -83,13 +83,28 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
-def _delete_file_quiet(path: Optional[str], label: str = "file"):
-    if path and os.path.exists(path):
-        try:
-            os.remove(path)
-            print(f" -> Cleaned {label}: {path}")
-        except Exception as e:
-            print(f" -> Could not delete {label} ({path}): {e}")
+def _is_inside_output_dir(path: str, output_dir: str = "output") -> bool:
+    """Safety guard: ensure cleanup ONLY ever touches temporary files inside `output_dir`."""
+    try:
+        base = os.path.realpath(output_dir)
+        target = os.path.realpath(path)
+        return os.path.commonpath([base, target]) == base and target != base
+    except Exception:
+        return False
+
+
+def _delete_file_quiet(path: Optional[str], label: str = "file", output_dir: str = "output"):
+    """Remove a temporary file strictly within `output_dir` (refuses any path outside)."""
+    if not path or not os.path.exists(path):
+        return
+    if not _is_inside_output_dir(path, output_dir=output_dir):
+        print(f" -> [Safety Guard] Skipped deleting path outside '{output_dir}/': {path}")
+        return
+    try:
+        os.remove(path)
+        print(f" -> Cleaned {label}: {path}")
+    except Exception as e:
+        print(f" -> Could not delete {label} ({path}): {e}")
 
 
 def _manifest_path(output_dir: str = "output") -> str:
@@ -227,7 +242,7 @@ _BANNED_GENERIC_TITLES = {
     "are these mind blowing discoveries actually real",
     "what are they hiding from us",
     "untitled highlight",
-    "viral bytewave short",
+    "viral short",
     "viral video",
 }
 
@@ -249,7 +264,7 @@ def _is_generic_or_duplicate_title(title: str, seen_titles: set) -> bool:
         return True
     if norm in _BANNED_GENERIC_TITLES or norm in seen_titles:
         return True
-    if re.fullmatch(r"part \d+", norm) or re.fullmatch(r"viral bytewave short.*", norm):
+    if re.fullmatch(r"part \d+", norm) or re.fullmatch(r"viral short.*", norm):
         return True
     if any(b in norm for b in ("are these mind blowing discoveries", "mind blowing discovery", "untitled highlight")):
         return True
@@ -374,19 +389,24 @@ _FALLBACK_QUERIES = [
 ]
 
 
-def search_youtube_videos(query: str, max_results: int = 10, min_duration: int = 240, max_duration: int = 2100, _depth: int = 0) -> List[Dict]:
+def search_youtube_videos(
+    query: str,
+    max_results: int = 10,
+    min_duration: int = 240,
+    max_duration: int = 2100,
+    _depth: int = 0,
+    creative_commons_only: Optional[bool] = None,
+) -> List[Dict]:
     """Enhanced ZERO-API YouTube search (0 YouTube Data API units).
 
     Uses YouTube's native duration & freshness search filters (`4-20 min` + `This Month` /
-    `This Year` / `Relevance`) via `yt-dlp` flat extraction, filters live streams/music/noise,
-    scores candidates by views + freshness + speech-dense duration, and caches results locally.
-
-    3-tier fallback system:
-      1. Enhanced zero-API search for the exact query
-      2. Broadened niche-aligned search with 'explained' appended
-      3. Guaranteed fallback from curated tight-niche queries
+    `This Year` / `Relevance`) or Creative Commons filter (`SEARCH_CREATIVE_COMMONS_ONLY=true`)
+    via `yt-dlp` flat extraction, filters live streams/music/noise, scores candidates by
+    views + freshness + speech-dense duration, and caches results locally.
     """
-    print(f"\n[Zero-API Search] Finding best unused videos for '{query}' ({min_duration//60}-{max_duration//60} mins, 0 API units)...")
+    cc_only = _env_bool("SEARCH_CREATIVE_COMMONS_ONLY", False) if creative_commons_only is None else bool(creative_commons_only)
+    cc_tag = ", Creative Commons only" if cc_only else ""
+    print(f"\n[Zero-API Search] Finding best unused videos for '{query}' ({min_duration//60}-{max_duration//60} mins{cc_tag}, 0 API units)...")
     used_ids = get_used_video_ids()
 
     found_videos = enhanced_search_youtube(
@@ -395,6 +415,7 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
         max_results=max_results,
         min_duration=min_duration,
         max_duration=max_duration,
+        creative_commons_only=cc_only,
     )
 
     # TIER 2: Broaden query cleanly within niche (avoids off-niche results)
@@ -406,6 +427,7 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
             min_duration=min_duration,
             max_duration=max_duration,
             _depth=1,
+            creative_commons_only=cc_only,
         )
 
     # TIER 3: Guaranteed fallback from configured creator niche queries
@@ -419,6 +441,7 @@ def search_youtube_videos(query: str, max_results: int = 10, min_duration: int =
             min_duration=min_duration,
             max_duration=max_duration,
             _depth=2,
+            creative_commons_only=cc_only,
         )
 
     return found_videos[:max_results]
@@ -448,48 +471,26 @@ def generate_video_thumbnail(video_path: str, title: str, out_thumb_path: str) -
 
 
 def cleanup_storage(source_paths: List[str], clips: List[Dict], thumbnails: Optional[List[str]] = None, output_dir: str = "output"):
-    """Delete all downloaded long source videos, generated short clips, and temporary thumbnails."""
-    print("\n[Cleanup] Deleting temporary video & thumbnail data to free disk and memory...")
-    
-    # Delete thumbnail files
-    thumbnails = thumbnails or []
-    for th in thumbnails:
-        if th and os.path.exists(th):
-            try:
-                os.remove(th)
-                print(f" -> Deleted thumbnail: {th}")
-            except Exception:
-                pass
-    
-    # Delete source files
+    """Delete temporary videos & thumbnails strictly inside `output_dir` to free disk space."""
+    if not _env_bool("AUTO_CLEANUP_AFTER_UPLOAD", True):
+        print(f"\n[Cleanup] AUTO_CLEANUP_AFTER_UPLOAD=false — preserving files in '{output_dir}/'.")
+        return
+
+    print(f"\n[Cleanup] Deleting temporary files inside '{output_dir}/' to free disk space...")
+    for th in (thumbnails or []):
+        _delete_file_quiet(th, "thumbnail", output_dir=output_dir)
+
     for sp in source_paths:
-        if sp and os.path.exists(sp):
-            try:
-                os.remove(sp)
-                print(f" -> Deleted source video: {sp}")
-            except Exception as e:
-                print(f" -> Could not delete {sp}: {e}")
+        _delete_file_quiet(sp, "source video", output_dir=output_dir)
 
-    # Delete clip files
     for clip in clips:
-        clip_path = clip.get("clip_url")
-        if clip_path and os.path.exists(clip_path):
-            try:
-                os.remove(clip_path)
-                print(f" -> Deleted generated short: {clip_path}")
-            except Exception as e:
-                print(f" -> Could not delete {clip_path}: {e}")
+        _delete_file_quiet(clip.get("clip_url"), "generated short", output_dir=output_dir)
 
-    # Also clean any leftover temporary subclips/artifacts in output folder
     if os.path.exists(output_dir):
         for pattern in ["subclip_*.mp4", "source_*.*", "clip_*.mp4", "short_*.mp4", "thumb_short_*.jpg", "pending_uploads.json"]:
             for f in glob.glob(os.path.join(output_dir, pattern)):
-                try:
-                    os.remove(f)
-                    print(f" -> Cleaned temporary artifact: {f}")
-                except Exception:
-                    pass
-    print("[Cleanup] Done. All video storage reclaimed.")
+                _delete_file_quiet(f, "temporary artifact", output_dir=output_dir)
+    print("[Cleanup] Done. Temporary workspace cleaned.")
 
 
 def upload_and_clean_leftover_shorts(
@@ -513,9 +514,10 @@ def upload_and_clean_leftover_shorts(
     if not os.path.exists(output_dir):
         return
 
-    # Always reclaim any stale 300MB+ source video left over from an interrupted cycle
-    for stale_src in glob.glob(os.path.join(output_dir, "source_*.mp4")) + glob.glob(os.path.join(output_dir, "source_*.webm")) + glob.glob(os.path.join(output_dir, "source_*.mkv")):
-        _delete_file_quiet(stale_src, "stale source video")
+    # Always reclaim any stale 300MB+ source video left over in output_dir from an interrupted cycle
+    if _env_bool("AUTO_CLEANUP_AFTER_UPLOAD", True):
+        for stale_src in glob.glob(os.path.join(output_dir, "source_*.mp4")) + glob.glob(os.path.join(output_dir, "source_*.webm")) + glob.glob(os.path.join(output_dir, "source_*.mkv")):
+            _delete_file_quiet(stale_src, "stale source video", output_dir=output_dir)
 
     leftover_shorts = sorted(glob.glob(os.path.join(output_dir, "short_*.mp4")))
     # Exclude any intermediate ffmpeg temporary files

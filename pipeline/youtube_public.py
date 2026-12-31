@@ -48,6 +48,11 @@ _SEARCH_FILTERS_MEDIUM = [
     ("relevance_4_20m", "EgIYAw%3D%3D", 1.00),
 ]
 
+# Native YouTube Creative Commons filter (returns Creative Commons licensed videos only)
+_SEARCH_FILTERS_CREATIVE_COMMONS = [
+    ("creative_commons", "EgIwAQ%3D%3D", 1.25),
+]
+
 # Titles matching these patterns usually have poor speech/highlight yield for Shorts
 _LOW_SPEECH_PATTERNS = (
     "#shorts",
@@ -261,12 +266,13 @@ def enhanced_search_youtube(
     min_duration: int = 240,
     max_duration: int = 1800,
     use_cache: bool = True,
+    creative_commons_only: bool = False,
 ) -> List[Dict]:
     """Enhanced zero-API YouTube video search using native duration/freshness filters & viral scoring.
 
     Uses 0 YouTube Data API v3 units:
       - Queries YouTube's native `4-20 min` + `This Month` / `This Year` / `Relevance` filters
-        via `yt-dlp` flat extraction (instant, no per-video detail fetches)
+        (or Creative Commons filter when `creative_commons_only=True`) via `yt-dlp` flat extraction
       - Filters out live streams, premieres, already-used videos, Shorts, and music/ASMR noise
       - Scores candidates by views, freshness, and sweet-spot duration (6-18 min)
       - Caches unused candidates locally for 6 hours to skip repeat network calls
@@ -276,7 +282,8 @@ def enhanced_search_youtube(
     if not clean_query:
         return []
 
-    cache_key = f"{clean_query.lower()}|{min_duration}|{max_duration}"
+    cc_flag = "cc" if creative_commons_only else "all"
+    cache_key = f"{clean_query.lower()}|{min_duration}|{max_duration}|{cc_flag}"
     cache = _load_search_cache() if use_cache else {}
 
     # 1. Serve immediately from local 6h cache if unused high-scoring candidates remain
@@ -297,14 +304,15 @@ def enhanced_search_youtube(
         "no_warnings": True,
         "extract_flat": True,
         "skip_download": True,
-        "playlistend": 20,
+        "playlistend": 25 if creative_commons_only else 20,
     }
 
     candidates_by_id: Dict[str, Dict] = {}
+    filter_stages = _SEARCH_FILTERS_CREATIVE_COMMONS if creative_commons_only else _SEARCH_FILTERS_MEDIUM
 
-    # Query native 4-20m filtered search pages (fresh -> year -> all-time relevance) until we have strong candidates
+    # Query native filtered search pages until we have strong candidates
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-        for stage_label, sp_code, freshness_boost in _SEARCH_FILTERS_MEDIUM:
+        for stage_label, sp_code, freshness_boost in filter_stages:
             search_url = f"https://www.youtube.com/results?search_query={encoded_q}&sp={sp_code}"
             try:
                 info = ydl.extract_info(search_url, download=False)
@@ -359,8 +367,8 @@ def enhanced_search_youtube(
             if len(strong) >= max(max_results, 5):
                 break
 
-        # Final fallback within enhanced search: ytsearch15 (catches >20m videos when max_duration > 1200)
-        if not candidates_by_id:
+        # Final fallback within enhanced search: ytsearch15 (skipped when strict Creative Commons mode is requested)
+        if not candidates_by_id and not creative_commons_only:
             try:
                 info = ydl.extract_info(f"ytsearch15:{clean_query}", download=False)
                 for entry in (info.get("entries", []) if info else []):

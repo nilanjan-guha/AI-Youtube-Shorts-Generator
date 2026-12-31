@@ -21,7 +21,7 @@ from pipeline.youtube_uploader import get_authenticated_service
 from pipeline.creator_config import get_creator_config
 
 
-def clean_duplicate_shorts(dry_run: bool = False, max_pages: int = 5):
+def clean_duplicate_shorts(dry_run: bool = True, max_pages: int = 5):
     brand = get_creator_config().brand_name.upper()
     print("=" * 65)
     print(f"      {brand}: DUPLICATE SHORTS CLEANER")
@@ -92,7 +92,12 @@ def clean_duplicate_shorts(dry_run: bool = False, max_pages: int = 5):
 
     print(f"\n⚠️ Total duplicate videos to remove: {total_to_delete}")
     if dry_run:
-        print("[Dry Run] No videos were deleted. Run with dry_run=False to execute.")
+        print("[Preview Mode] No videos were deleted. Re-run with `--execute` to confirm deletion.")
+        return
+
+    confirm = input(f"Type DELETE to permanently remove {total_to_delete} duplicate video(s) from your YouTube channel: ").strip()
+    if confirm != "DELETE":
+        print("Cancelled — no videos were deleted.")
         return
 
     # Execute deletion
@@ -114,9 +119,9 @@ def clean_duplicate_shorts(dry_run: bool = False, max_pages: int = 5):
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--dry-run", action="store_true", help="Preview duplicates without deleting")
+    parser = argparse.ArgumentParser(description="Safely preview or delete exact duplicate Shorts titles on your channel")
+    parser.add_argument("--execute", action="store_true", help="Actually delete duplicates (default is safe preview-only mode)")
     parser.add_argument("--pages", type=int, default=5, help="Number of 50-item pages to scan (default 5 = 250 videos)")
     args = parser.parse_args()
 
-    clean_duplicate_shorts(dry_run=args.dry_run, max_pages=args.pages)
+    clean_duplicate_shorts(dry_run=not args.execute, max_pages=args.pages)

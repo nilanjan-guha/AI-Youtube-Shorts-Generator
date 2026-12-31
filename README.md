@@ -147,6 +147,15 @@ AI-Youtube-Shorts-Generator/
 └── .agents/skills/youtube-shorts-generator/SKILL.md
 ```
 
-## License & Attribution
+## Responsible Use, Privacy & Data Disclosure
 
-Licensed under the **MIT License** — see [LICENSE](LICENSE). Built on top of the open-source MIT `shorts_generator` core with extensive local offline processing, zero-API search, quota protection, white-label creator config, setup wizard, and multi-platform growth automation.
+- **Original & Licensed Content Only:** This tool is designed to clip **your own long-form YouTube videos, podcasts, livestreams, local MP4s, or Creative Commons / properly licensed content** you have permission to repurpose. You can enable `SEARCH_CREATIVE_COMMONS_ONLY=true` in `.env` to restrict autonomous search strictly to Creative Commons videos.
+- **No Deepfakes or Voice Cloning:** This tool only cuts, vertically crops, and adds captions to existing source video audio—it does not generate deepfakes or clone voices/faces.
+- **Transparent Network & File Behavior:**
+  - Runs 100% locally on your machine with **your own** API keys (`.env`) and optional YouTube OAuth (`config/client_secret.json`). No data is sent to the author or any hidden server.
+  - External requests go strictly to the services you explicitly enable (YouTube/yt-dlp, Gemini or OpenAI or MuAPI, and optional Dev.to / Telegram / Pinterest only when their API keys are configured).
+  - Temporary source videos and uploaded clips inside `output/` are cleaned after successful upload (strictly sandboxed inside `output/`); set `AUTO_CLEANUP_AFTER_UPLOAD=false` in `.env` if you prefer to keep all local files.
+
+## License & Third-Party Attribution
+
+Licensed under the **MIT License** — see [LICENSE](LICENSE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full authorship details and all open-source component licenses.

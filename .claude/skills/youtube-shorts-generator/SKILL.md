@@ -107,6 +107,13 @@ for short in result["shorts"]:
 }
 ```
 
+## Safety, Copyright & Transparency
+
+- **Responsible Use:** Use this skill on your own long-form videos, local MP4s, or Creative Commons / properly licensed content (set `SEARCH_CREATIVE_COMMONS_ONLY=true` in `.env` for Creative Commons topic search). Does not perform deepfakes or voice/face cloning.
+- **Local-Only Privacy:** Sends data only to the services the user explicitly configures keys for (Gemini/OpenAI/MuAPI, optional YouTube Data API). Never transmits user data to third-party trackers.
+- **Sandboxed Cleanup:** Temporary media cleanup is strictly restricted to `output/` and can be disabled with `AUTO_CLEANUP_AFTER_UPLOAD=false`.
+- **Open-Source Attribution:** Licensed under MIT; all open-source components and licenses are listed in `LICENSE` and `THIRD_PARTY_LICENSES.md`.
+
 ## Failure Modes to Surface Clearly
 
 - **Missing keys or FFmpeg**: Run `python setup_wizard.py --doctor` and ask the user to configure the missing dependency or key; never fabricate keys.

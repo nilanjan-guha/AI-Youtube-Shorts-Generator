@@ -5,15 +5,16 @@ Builds clean, zero-secret, zero-PII distribution archives inside `dist/`:
      Full standalone white-label creator package (CLI + Local/API Engine + Autopilot +
      Zero-API Search + Rolling-24h Quota Manager + Promoters + Setup Wizard + Desktop GUI).
   2. `dist/youtube-shorts-generator-skill.zip`
-     Clean agent skill bundle (SKILL.md + shorts_generator + main.py + setup_wizard.py +
-     .env.example + LICENSE) tailored for marketplaces like TubeMarket.
+     Clean Agent Skill bundle (SKILL.md + shorts_generator + core autopilot + setup_wizard +
+     .env.example + LICENSE + THIRD_PARTY_LICENSES.md) tailored for TubeMarket review.
 
-Security Guarantees:
-  - NEVER includes `.env`, `config/` (OAuth secrets, tokens, Telegram sessions),
-    personal `data/` history/logs, `output/`, `.git/`, or `__pycache__/`.
-  - Runs an automated secret & PII scanner on EVERY file written to the archive
-    and ABORTS (deleting the ZIP) if any credential, token, phone number, or
-    personal channel reference is detected.
+TubeMarket Section 1 & Section 9 Security Guarantees:
+  - Includes LICENSE and THIRD_PARTY_LICENSES.md in every bundle.
+  - NEVER includes `.env`, `config/`, personal `data/` logs, `output/`, `.git/`,
+    executables, or this internal release packager script itself.
+  - Dynamically reads your private local `.env` values at build time and ABORTS
+    (deleting the ZIP) if ANY personal key, token, brand, handle, or link leaks
+    into any packaged file, OR if any unsafe ZIP path (`../`) is found.
 
 Usage:
     python tools/package_release.py
@@ -24,6 +25,7 @@ import json
 import zipfile
 from pathlib import Path
 from typing import List, Tuple
+from dotenv import dotenv_values
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -34,6 +36,7 @@ DIST_DIR = PROJECT_ROOT / "dist"
 # Explicit allow-list of clean distributable files for the full creator release
 FULL_RELEASE_FILES = [
     "LICENSE",
+    "THIRD_PARTY_LICENSES.md",
     "README.md",
     ".gitignore",
     ".env.example",
@@ -74,12 +77,13 @@ FULL_RELEASE_FILES = [
     "tools/channel_dashboard_gui.py",
     "tools/monetization_tool.py",
     "tools/delete_duplicate_shorts.py",
-    "tools/package_release.py",
 ]
 
 # Focused Agent Skill Bundle for TubeMarket / Claude / Antigravity / Codex
+# Excludes optional Telegram/Pinterest bots & duplicate-deletion utilities for clean review.
 SKILL_BUNDLE_FILES = [
     "LICENSE",
+    "THIRD_PARTY_LICENSES.md",
     "README.md",
     ".env.example",
     "requirements.txt",
@@ -111,7 +115,7 @@ SKILL_BUNDLE_FILES = [
     "pipeline/promoters/devto.py",
 ]
 
-# Starter topic keywords shipped cleanly in `data/viral_topics.json` (no personal history)
+# Clean starter topic keywords shipped in `data/viral_topics.json`
 STARTER_TOPICS = {
     "keywords": [
         "artificial intelligence breakthrough explained",
@@ -129,20 +133,14 @@ STARTER_TOPICS = {
     ]
 }
 
-# Strict security & PII leak patterns that MUST NEVER appear in any packaged file
-FORBIDDEN_PATTERNS: List[Tuple[str, re.Pattern]] = [
+# Generic secret regexes (no personal strings hardcoded in source)
+GENERIC_SECRET_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("Google/Gemini API key", re.compile(r"AIza[0-9A-Za-z\-_]{30,}")),
     ("OpenAI/Anthropic secret key", re.compile(r"\bsk-[A-Za-z0-9\-_]{20,}")),
     ("GitHub personal access token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}")),
-    ("Private key PEM block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("OAuth client_secret JSON blob", re.compile(r'"client_secret"\s*:\s*"[^"]{10,}"')),
-    ("OAuth refresh_token JSON blob", re.compile(r'"refresh_token"\s*:\s*"[^"]{10,}"')),
-    ("Personal phone number leak", re.compile(r"9734147131")),
-    ("Personal channel handle leak", re.compile(r"@ByteWaveDaily", re.IGNORECASE)),
-    ("Personal brand name leak", re.compile(r"ByteWave\s*AI", re.IGNORECASE)),
-    ("Personal GitHub Pages link leak", re.compile(r"nilanjan-guha\.github\.io", re.IGNORECASE)),
-    ("Personal Pinterest App ID leak", re.compile(r"1656421")),
-    ("Personal YouTube Channel ID leak", re.compile(r"U[CU]R2ITgJJ1L6Y0cbnadc7h_A")),
+    ("Private key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("OAuth client_secret value", re.compile(r'"client_secret"\s*:\s*"[^"]{10,}"')),
+    ("OAuth refresh_token value", re.compile(r'"refresh_token"\s*:\s*"[^"]{10,}"')),
 ]
 
 FORBIDDEN_FILENAMES = (
@@ -158,31 +156,78 @@ FORBIDDEN_FILENAMES = (
     "devto_published.json",
     "devto_state.json",
     "history.json",
+    "package_release.py",
+)
+
+FORBIDDEN_EXTENSIONS = (".exe", ".dll", ".bat", ".cmd", ".ps1", ".sh", ".msi", ".apk")
+
+# Keys from local `.env` whose non-empty values must NEVER appear anywhere inside a release ZIP
+PRIVATE_ENV_KEYS_TO_GUARD = (
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "MUAPI_API_KEY",
+    "DEVTO_API_KEY",
+    "TELEGRAM_API_ID",
+    "TELEGRAM_API_HASH",
+    "PINTEREST_APP_ID",
+    "PINTEREST_ACCESS_TOKEN",
+    "YOUTUBE_CHANNEL_ID",
+    "BRAND_NAME",
+    "CHANNEL_HANDLE",
+    "CHANNEL_URL",
+    "WEBSITE_URL",
+    "BRAND_HASHTAG",
 )
 
 
-def _scan_content(arc_name: str, text: str) -> List[str]:
-    # Allow this packager script itself to mention its own detection regexes
-    if arc_name.endswith("tools/package_release.py"):
+def _load_dynamic_private_literals() -> List[Tuple[str, str]]:
+    """Read private values from the local gitignored `.env` so none can ever leak into a ZIP."""
+    env_path = PROJECT_ROOT / ".env"
+    if not env_path.exists():
         return []
+    vals = dotenv_values(env_path)
+    guards: List[Tuple[str, str]] = []
+    for key in PRIVATE_ENV_KEYS_TO_GUARD:
+        raw = (vals.get(key) or "").strip()
+        if len(raw) >= 5:
+            guards.append((f"Local .env value ({key})", raw))
+    return guards
+
+
+def _scan_content(arc_name: str, text: str, dynamic_guards: List[Tuple[str, str]]) -> List[str]:
     hits: List[str] = []
-    for label, pattern in FORBIDDEN_PATTERNS:
+    for label, pattern in GENERIC_SECRET_PATTERNS:
         if pattern.search(text):
-            hits.append(f"{arc_name}: matched forbidden pattern '{label}'")
+            hits.append(f"{arc_name}: matched '{label}'")
+    text_low = text.lower()
+    for label, secret_val in dynamic_guards:
+        if secret_val.lower() in text_low:
+            hits.append(f"{arc_name}: leaked {label}")
     return hits
 
 
 def _verify_safe_arcname(arc_name: str):
     low = arc_name.lower().replace("\\", "/")
+    if ".." in low.split("/") or low.startswith("/"):
+        raise RuntimeError(f"SECURITY BLOCK: Unsafe ZIP path '{arc_name}'")
     base = low.rsplit("/", 1)[-1]
     if base == ".env" or low.startswith("config/") or "/config/" in low:
         raise RuntimeError(f"SECURITY BLOCK: Refusing to package sensitive path '{arc_name}'")
     for bad in FORBIDDEN_FILENAMES:
         if base == bad or base.endswith(bad):
-            raise RuntimeError(f"SECURITY BLOCK: Refusing to package personal/runtime file '{arc_name}'")
+            raise RuntimeError(f"SECURITY BLOCK: Refusing to package personal/internal file '{arc_name}'")
+    for ext in FORBIDDEN_EXTENSIONS:
+        if base.endswith(ext):
+            raise RuntimeError(f"SECURITY BLOCK: Refusing to package executable file '{arc_name}'")
 
 
-def _build_zip(zip_path: Path, rel_files: List[str], root_prefix: str = "", include_root_skill_md: bool = False) -> Tuple[int, int]:
+def _build_zip(
+    zip_path: Path,
+    rel_files: List[str],
+    dynamic_guards: List[Tuple[str, str]],
+    root_prefix: str = "",
+    include_root_skill_md: bool = False,
+) -> Tuple[int, int]:
     """Create a verified clean ZIP archive; deletes it and raises if any security check fails."""
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     violations: List[str] = []
@@ -201,23 +246,22 @@ def _build_zip(zip_path: Path, rel_files: List[str], root_prefix: str = "", incl
                 raw_bytes = src.read_bytes()
                 try:
                     text = raw_bytes.decode("utf-8")
-                    violations.extend(_scan_content(arc, text))
+                    violations.extend(_scan_content(arc, text, dynamic_guards))
                 except UnicodeDecodeError:
                     pass
 
                 zf.writestr(arc, raw_bytes)
                 file_count += 1
 
-            # For TubeMarket / agent skill bundles, also place SKILL.md at the root of the bundle
+            # Place SKILL.md at the root of the TubeMarket skill bundle
             if include_root_skill_md:
                 skill_src = PROJECT_ROOT / ".agents/skills/youtube-shorts-generator/SKILL.md"
                 if skill_src.exists():
                     skill_text = skill_src.read_text(encoding="utf-8")
-                    violations.extend(_scan_content("SKILL.md", skill_text))
+                    violations.extend(_scan_content("SKILL.md", skill_text, dynamic_guards))
                     zf.writestr(f"{root_prefix}SKILL.md", skill_text.encode("utf-8"))
                     file_count += 1
 
-            # Include clean starter data/viral_topics.json + empty config/README placeholder
             starter_json = json.dumps(STARTER_TOPICS, indent=2) + "\n"
             zf.writestr(f"{root_prefix}data/viral_topics.json", starter_json.encode("utf-8"))
             file_count += 1
@@ -246,8 +290,11 @@ def _build_zip(zip_path: Path, rel_files: List[str], root_prefix: str = "", incl
 
 def main() -> int:
     print("\n" + "=" * 72)
-    print("   SECURE MARKETPLACE RELEASE PACKAGER")
+    print("   SECURE MARKETPLACE RELEASE PACKAGER (TUBEMARKET READY)")
     print("=" * 72)
+
+    dynamic_guards = _load_dynamic_private_literals()
+    print(f"  Active secret/PII guards: {len(GENERIC_SECRET_PATTERNS)} generic + {len(dynamic_guards)} local .env values")
 
     full_zip = DIST_DIR / "AI-Youtube-Shorts-Generator-creator-release.zip"
     skill_zip = DIST_DIR / "youtube-shorts-generator-skill.zip"
@@ -255,6 +302,7 @@ def main() -> int:
     n1, s1 = _build_zip(
         full_zip,
         FULL_RELEASE_FILES,
+        dynamic_guards=dynamic_guards,
         root_prefix="AI-Youtube-Shorts-Generator/",
         include_root_skill_md=False,
     )
@@ -264,13 +312,15 @@ def main() -> int:
     n2, s2 = _build_zip(
         skill_zip,
         SKILL_BUNDLE_FILES,
+        dynamic_guards=dynamic_guards,
         root_prefix="youtube-shorts-generator/",
         include_root_skill_md=True,
     )
     print(f"  [PASS] TubeMarket Skill Bundle: {skill_zip}")
     print(f"         Files: {n2} | Size: {s2 / 1024:.1f} KB | Security scan: 0 leaks")
 
-    print("\n  Excluded automatically: .env, config/*, output/*, personal data/*, .git/*")
+    print("\n  Included: LICENSE + THIRD_PARTY_LICENSES.md + .env.example + setup_wizard.py")
+    print("  Excluded: .env, config/*, output/*, personal data/*, executables, package_release.py")
     print("=" * 72 + "\n")
     return 0
 
