@@ -210,13 +210,25 @@ def _pil_strip_to_arrays(pil_img, np_module):
     return bgr, alpha
 
 
-# Curated creator overlay palettes: (banner_outline_rgba, bar_fill_bgr, bar_tip_bgr)
+# Curated cohesive creator overlay themes:
+# (banner_outline_rgba, bar_fill_bgr, bar_tip_bgr, caption_active_rgba, caption_pill_rgba)
 _OVERLAY_PALETTES = [
-    ((255, 220, 0, 240), (0, 225, 255), (255, 235, 0)),     # Gold + cyan tip
-    ((0, 220, 255, 240), (255, 215, 0), (140, 255, 255)),   # Electric cyan + ice tip
-    ((80, 245, 160, 240), (150, 240, 80), (220, 255, 180)), # Mint green + bright tip
-    ((255, 130, 65, 240), (65, 135, 255), (120, 215, 255)), # Coral orange + warm tip
+    ((255, 220, 0, 240), (0, 225, 255), (255, 235, 0), (255, 230, 0, 255), (12, 12, 18, 205)),       # Viral Gold
+    ((0, 220, 255, 240), (255, 215, 0), (140, 255, 255), (70, 235, 255, 255), (10, 18, 28, 205)),    # Electric Cyan
+    ((80, 245, 160, 240), (150, 240, 80), (220, 255, 180), (95, 255, 165, 255), (10, 22, 16, 205)),  # Mint Neon
+    ((255, 140, 65, 240), (65, 145, 255), (120, 215, 255), (255, 175, 70, 255), (24, 14, 10, 205)),  # Warm Amber
+    ((185, 255, 65, 240), (65, 255, 185), (180, 255, 230), (195, 255, 70, 255), (14, 20, 10, 205)),  # Crisp Lime
 ]
+_PALETTE_DECK: List[int] = []
+
+
+def _next_overlay_palette():
+    """Return a cohesive overlay theme from a non-repeating shuffled deck."""
+    global _PALETTE_DECK
+    if not _PALETTE_DECK:
+        _PALETTE_DECK = list(range(len(_OVERLAY_PALETTES)))
+        random.shuffle(_PALETTE_DECK)
+    return _OVERLAY_PALETTES[_PALETTE_DECK.pop()]
 
 
 def _draw_progress_bar(
@@ -361,7 +373,15 @@ def _draw_hook_banner(frame, frame_time: float, banner_cache, out_w: int, out_h:
     _composite_strip(frame, bgr, alpha, y0, opacity=opacity)
 
 
-def _render_subtitle_strip(words: List[Dict], active_idx: int, out_w: int, out_h: int):
+def _render_subtitle_strip(
+    words: List[Dict],
+    active_idx: int,
+    out_w: int,
+    out_h: int,
+    active_rgba=(255, 230, 0, 255),
+    pill_rgba=(12, 12, 18, 205),
+    y_ratio: float = 0.72,
+):
     """Pre-render a tight RGBA strip for a 2-3 word caption state -> (bgr, alpha, y0) or None."""
     try:
         from PIL import Image, ImageDraw
@@ -423,9 +443,9 @@ def _render_subtitle_strip(words: List[Dict], active_idx: int, out_w: int, out_h
             draw.rounded_rectangle(
                 [px0, py0, px1, py1],
                 radius=16,
-                fill=(12, 12, 18, 200),
+                fill=pill_rgba,
             )
-            color = (255, 230, 0, 255)  # Viral yellow #FFE600
+            color = active_rgba
         elif active_idx > idx:
             color = (255, 255, 255, 255)
         else:
@@ -443,13 +463,16 @@ def _render_subtitle_strip(words: List[Dict], active_idx: int, out_w: int, out_h
         cursor_x += tw + spacing
 
     bgr, alpha = _pil_strip_to_arrays(strip_img, np)
-    y0 = max(0, int(out_h * 0.72) - strip_cy)
+    y0 = max(0, int(out_h * y_ratio) - strip_cy)
     return (bgr, alpha, y0)
 
 
 def _draw_animated_subtitles(frame, frame_time: float, subtitle_groups: List[Dict],
                               out_w: int, out_h: int, cv2_module,
-                              strip_cache: Optional[Dict] = None):
+                              strip_cache: Optional[Dict] = None,
+                              active_rgba=(255, 230, 0, 255),
+                              pill_rgba=(12, 12, 18, 205),
+                              y_ratio: float = 0.72):
     """Draw cached Hormozi-style animated word-by-word captions in the Shorts safe zone."""
     active_group_idx = -1
     active_group = None
@@ -480,7 +503,15 @@ def _draw_animated_subtitles(frame, frame_time: float, subtitle_groups: List[Dic
     if strip_cache is not None and cache_key in strip_cache:
         entry = strip_cache[cache_key]
     else:
-        entry = _render_subtitle_strip(words, active_idx, out_w, out_h)
+        entry = _render_subtitle_strip(
+            words,
+            active_idx,
+            out_w,
+            out_h,
+            active_rgba=active_rgba,
+            pill_rgba=pill_rgba,
+            y_ratio=y_ratio,
+        )
         if strip_cache is not None:
             strip_cache[cache_key] = entry
 
@@ -581,10 +612,11 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
     smoothing = 0.10
     frame_idx = 0
 
-    # Pick a fresh overlay accent palette per clip & vary banner hold slightly
-    banner_outline_rgba, bar_fill_bgr, bar_tip_bgr = random.choice(_OVERLAY_PALETTES)
+    # Pick a non-repeating shuffled visual theme per clip (cohesive banner, bar & captions)
+    banner_outline_rgba, bar_fill_bgr, bar_tip_bgr, caption_active_rgba, caption_pill_rgba = _next_overlay_palette()
     banner_cache = _render_hook_banner_strip(hook_title, out_w, outline_rgba=banner_outline_rgba) if (enable_banner and hook_title) else None
     banner_duration = round(random.uniform(2.35, 3.10), 2)
+    caption_y_ratio = round(random.uniform(0.70, 0.74), 3)
     subtitle_cache: Dict = {}
 
     # Precompute center-crop window for fast aspect-preserving bokeh background
@@ -667,7 +699,18 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
         if banner_cache and frame_time <= banner_duration:
             _draw_hook_banner(final_frame, frame_time, banner_cache, out_w, out_h, banner_duration=banner_duration)
         if has_subtitles:
-            _draw_animated_subtitles(final_frame, frame_time, subtitle_groups, out_w, out_h, cv2, strip_cache=subtitle_cache)
+            _draw_animated_subtitles(
+                final_frame,
+                frame_time,
+                subtitle_groups,
+                out_w,
+                out_h,
+                cv2,
+                strip_cache=subtitle_cache,
+                active_rgba=caption_active_rgba,
+                pill_rgba=caption_pill_rgba,
+                y_ratio=caption_y_ratio,
+            )
         _draw_progress_bar(final_frame, frame_time, total_duration, out_w, cv2, bar_fill_bgr=bar_fill_bgr, bar_tip_bgr=bar_tip_bgr)
 
         writer.write(final_frame)

@@ -28,6 +28,8 @@ Works as:
 
 ## Quick Start (2 Minutes)
 
+> New here? See the step-by-step **[QUICKSTART.md](QUICKSTART.md)** (Windows, macOS & Linux install, niche presets, YouTube OAuth walkthrough, and troubleshooting).
+
 ### 1. Prerequisites
 - **Python 3.10+**
 - **FFmpeg** on your system `PATH` (for `--mode local`)

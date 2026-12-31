@@ -37,6 +37,7 @@ DIST_DIR = PROJECT_ROOT / "dist"
 FULL_RELEASE_FILES = [
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
+    "QUICKSTART.md",
     "README.md",
     ".gitignore",
     ".env.example",
@@ -85,6 +86,7 @@ FULL_RELEASE_FILES = [
 SKILL_BUNDLE_FILES = [
     "LICENSE",
     "THIRD_PARTY_LICENSES.md",
+    "QUICKSTART.md",
     "README.md",
     ".env.example",
     "requirements.txt",
@@ -321,7 +323,7 @@ def main() -> int:
     print(f"  [PASS] TubeMarket Skill Bundle: {skill_zip}")
     print(f"         Files: {n2} | Size: {s2 / 1024:.1f} KB | Security scan: 0 leaks")
 
-    print("\n  Included: LICENSE + THIRD_PARTY_LICENSES.md + .env.example + setup_wizard.py")
+    print("\n  Included: QUICKSTART.md + LICENSE + THIRD_PARTY_LICENSES.md + .env.example + setup_wizard.py")
     print("  Excluded: .env, config/*, output/*, personal data/*, executables, package_release.py")
     print("=" * 72 + "\n")
     return 0

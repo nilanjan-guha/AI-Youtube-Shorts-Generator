@@ -9,9 +9,10 @@ Usage:
 """
 import os
 import sys
+import json
 import shutil
 import argparse
-import importlib
+import importlib.util
 from typing import Dict, List, Tuple
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -22,12 +23,119 @@ if hasattr(sys.stderr, "reconfigure"):
 from dotenv import dotenv_values, load_dotenv
 
 ENV_FILE = ".env"
+TOPICS_FILE = os.path.join("data", "viral_topics.json")
+
+# Ready-to-go Creator Niche Presets (auto-populate .env & starter viral_topics.json)
+NICHE_PRESETS: Dict[str, Dict] = {
+    "1": {
+        "label": "AI, Robotics & Future Tech",
+        "niche": "AI, Robotics, Future Tech, and Engineering",
+        "tagline": "daily AI & future tech Shorts",
+        "category_id": "28",
+        "angles": "humanoid robots and automation|breakthrough AI agents and tools|futuristic engineering demos|chips, GPUs, and computing breakthroughs",
+        "topics": [
+            "artificial intelligence breakthrough explained",
+            "humanoid robot demonstration",
+            "autonomous drone technology demo",
+            "ai coding agents workflow",
+            "future technology documentary",
+            "next generation battery technology",
+            "brain computer interface demo",
+            "how modern microchips are made",
+        ],
+    },
+    "2": {
+        "label": "Business, Finance & Startups",
+        "niche": "Business Strategy, Personal Finance, and Startups",
+        "tagline": "daily business & finance Shorts",
+        "category_id": "27",
+        "angles": "startup case studies and founder lessons|investing principles and market breakdowns|personal finance habits|economics and company turnarounds",
+        "topics": [
+            "startup founder lessons interview",
+            "business case study explained",
+            "personal finance mistakes explained",
+            "how billionaire companies started",
+            "economics crisis explained simply",
+            "investing strategy for beginners explained",
+            "marketing psychology case study",
+            "side hustle business breakdown",
+        ],
+    },
+    "3": {
+        "label": "Gaming, Esports & 3D Tech",
+        "niche": "Gaming, Esports Highlights, and Game-Engine Tech",
+        "tagline": "daily gaming & 3D tech Shorts",
+        "category_id": "20",
+        "angles": "unreal engine 5 physics and real-time graphics|esports strategy and pro breakdowns|game development behind the scenes|next-gen GPU benchmarks",
+        "topics": [
+            "unreal engine 5 real time physics demo",
+            "how video game graphics actually work",
+            "game design secrets explained",
+            "pro esports strategy breakdown",
+            "next gen gpu ray tracing showcase",
+            "indie game devlog breakthrough",
+            "ai npc behavior in games",
+            "open world game physics comparison",
+        ],
+    },
+    "4": {
+        "label": "Space, Physics & Science",
+        "niche": "Space Exploration, Astronomy, and Modern Physics",
+        "tagline": "daily space & science Shorts",
+        "category_id": "28",
+        "angles": "james webb telescope and cosmic mysteries|space missions and rocket engineering|quantum physics explained simply|earth and ocean science discoveries",
+        "topics": [
+            "james webb telescope new discovery",
+            "quantum physics explained simply",
+            "black hole physics documentary",
+            "rocket engine engineering explained",
+            "mars mission technology update",
+            "deep ocean discovery documentary",
+            "space station life explained",
+            "universe scale science breakdown",
+        ],
+    },
+    "5": {
+        "label": "Fitness, Health & Productivity",
+        "niche": "Science-Backed Fitness, Health, and Productivity",
+        "tagline": "daily health & productivity Shorts",
+        "category_id": "26",
+        "angles": "science-backed workout and recovery tips|sleep, nutrition, and longevity science|focus habits and deep work workflows|habit building psychology",
+        "topics": [
+            "science backed fitness habits explained",
+            "sleep optimization neuroscience podcast",
+            "muscle hypertrophy science explained",
+            "nutrition myths debunked doctor",
+            "deep work productivity habits science",
+            "dopamine and focus neuroscience",
+            "longevity habits study breakdown",
+            "morning routine science backed",
+        ],
+    },
+    "6": {
+        "label": "Podcasts & Creator Growth",
+        "niche": "Creator Economy, Storytelling, and Podcast Highlights",
+        "tagline": "daily creator & podcast Shorts",
+        "category_id": "22",
+        "angles": "youtube growth and retention breakdowns|creator monetization strategies|storytelling and editing craft|high-impact podcast conversations",
+        "topics": [
+            "youtube growth strategy creator interview",
+            "storytelling techniques filmmaking explained",
+            "video editing retention secrets",
+            "creator economy business model",
+            "podcast highlight high retention tips",
+            "how viral hooks work psychology",
+            "content creation workflow tips",
+            "audience building case study",
+        ],
+    },
+}
 
 
 def _check_module(module_name: str) -> bool:
+    """Fast non-executing package check (avoids slow C++ DLL imports like faster-whisper/cv2)."""
     try:
-        importlib.import_module(module_name)
-        return True
+        return importlib.util.find_spec(module_name) is not None
     except Exception:
         return False
 
@@ -52,7 +160,12 @@ def run_doctor() -> int:
     ffmpeg_path = shutil.which("ffmpeg")
     print(f"  [{'OK' if ffmpeg_path else 'WARN'}] FFmpeg: {ffmpeg_path or 'NOT FOUND on PATH (needed for --mode local)'}")
     if not ffmpeg_path:
-        warnings.append("Install FFmpeg and add it to PATH to use free local rendering (--mode local).")
+        if sys.platform == "win32":
+            warnings.append("Install FFmpeg: winget install Gyan.FFmpeg  (then restart your terminal)")
+        elif sys.platform == "darwin":
+            warnings.append("Install FFmpeg: brew install ffmpeg")
+        else:
+            warnings.append("Install FFmpeg: sudo apt install ffmpeg")
 
     # 3. Core Python packages
     pkg_checks: List[Tuple[str, str, bool]] = [
@@ -171,14 +284,27 @@ def run_wizard() -> int:
     print("  Configure your own channel branding, niche, and API keys.")
     print("  All settings are saved ONLY to your local `.env` file (never shared).\n")
 
-    print("[1/3] Creator Brand & Niche Profile")
+    print("[1/3] Creator Brand & Niche Preset")
+    print("  Choose a niche preset (or press 7 for Custom):")
+    for key, p in NICHE_PRESETS.items():
+        print(f"    {key}) {p['label']}")
+    print("    7) Custom niche")
+    preset_choice = _prompt("Select niche preset (1-7)", "1")
+    preset = NICHE_PRESETS.get(preset_choice)
+
     brand_name = _prompt("Channel / Brand Name", current.get("BRAND_NAME") or "My Shorts Studio")
     handle = _prompt("YouTube Handle (e.g. @YourChannel)", current.get("CHANNEL_HANDLE") or "")
     default_ch_url = current.get("CHANNEL_URL") or (f"https://www.youtube.com/{handle if handle.startswith('@') else '@' + handle}" if handle else "")
     channel_url = _prompt("YouTube Channel URL", default_ch_url)
     website_url = _prompt("Creator Website URL", current.get("WEBSITE_URL") or "")
-    niche = _prompt("Channel Niche", current.get("CREATOR_NICHE") or "AI, Robotics, Future Tech, and Science")
-    tagline = _prompt("Short Subscribe CTA Tagline", current.get("CREATOR_TAGLINE") or f"daily {niche} Shorts")
+
+    default_niche = preset["niche"] if preset else (current.get("CREATOR_NICHE") or "AI, Robotics, Future Tech, and Science")
+    default_tagline = preset["tagline"] if preset else (current.get("CREATOR_TAGLINE") or f"daily {default_niche} Shorts")
+    default_angles = preset["angles"] if preset else (current.get("CREATOR_NICHE_ANGLES") or "")
+    default_cat = preset["category_id"] if preset else (current.get("YOUTUBE_CATEGORY_ID") or "28")
+
+    niche = _prompt("Channel Niche", default_niche)
+    tagline = _prompt("Short Subscribe CTA Tagline", default_tagline)
     brand_tag = _prompt(
         "Brand Hashtag (e.g. #MyStudio)",
         current.get("BRAND_HASHTAG") or ("#" + "".join(c for c in brand_name if c.isalnum())),
@@ -197,6 +323,9 @@ def run_wizard() -> int:
     upload_delay = _prompt("Seconds between uploads (recommended 120-180)", current.get("UPLOAD_DELAY_SECONDS") or "180")
     cooldown = _prompt("Seconds between autopilot cycles (recommended 300-600)", current.get("CYCLE_COOLDOWN_SECONDS") or "600")
     schedule_hrs = _prompt("Hours between YouTube scheduled slots (0 = publish now)", current.get("SCHEDULE_SPACING_HOURS") or "0")
+    cc_only = _prompt("Restrict autopilot topic search to Creative Commons only? (true/false)", current.get("SEARCH_CREATIVE_COMMONS_ONLY") or "false").lower()
+    if cc_only not in ("true", "false"):
+        cc_only = "false"
 
     updates = {
         "BRAND_NAME": brand_name,
@@ -206,6 +335,8 @@ def run_wizard() -> int:
         "BRAND_HASHTAG": brand_tag,
         "CREATOR_NICHE": niche,
         "CREATOR_TAGLINE": tagline,
+        "CREATOR_NICHE_ANGLES": default_angles,
+        "YOUTUBE_CATEGORY_ID": default_cat,
         "LLM_PROVIDER": llm_provider,
         "GEMINI_API_KEY": gemini_key,
         "OPENAI_API_KEY": openai_key,
@@ -215,6 +346,8 @@ def run_wizard() -> int:
         "UPLOAD_DELAY_SECONDS": upload_delay,
         "CYCLE_COOLDOWN_SECONDS": cooldown,
         "SCHEDULE_SPACING_HOURS": schedule_hrs,
+        "SEARCH_CREATIVE_COMMONS_ONLY": cc_only,
+        "AUTO_CLEANUP_AFTER_UPLOAD": current.get("AUTO_CLEANUP_AFTER_UPLOAD") or "true",
         "ENABLE_SHORTS_THUMBNAIL": current.get("ENABLE_SHORTS_THUMBNAIL") or "false",
         "ENABLE_AUTO_COMMENT": current.get("ENABLE_AUTO_COMMENT") or "false",
     }
@@ -223,12 +356,25 @@ def run_wizard() -> int:
     os.makedirs("data", exist_ok=True)
     os.makedirs("output", exist_ok=True)
 
+    # Seed starter topic pool for the chosen preset if user selected one and wants fresh niche topics
+    if preset:
+        write_topics = True
+        if os.path.exists(TOPICS_FILE):
+            ans = _prompt(f"Seed starter topics for '{preset['label']}' into {TOPICS_FILE}? (y/n)", "y").lower()
+            write_topics = ans.startswith("y")
+        if write_topics:
+            with open(TOPICS_FILE, "w", encoding="utf-8") as tf:
+                json.dump({"keywords": preset["topics"]}, tf, indent=2, ensure_ascii=False)
+            print(f" -> Wrote {len(preset['topics'])} starter niche topics to '{TOPICS_FILE}'")
+
     print(f"\n✅ Saved your creator profile to '{ENV_FILE}'!")
-    print("Next steps:")
-    print("  1. (Optional, for YouTube auto-upload) Put YOUR Google OAuth Desktop JSON at: config/client_secret.json")
-    print("  2. Run `python setup_wizard.py --doctor` to verify everything.")
-    print('  3. Generate Shorts: python main.py "https://www.youtube.com/watch?v=VIDEO_ID" --mode local --num-clips 3')
-    print("  4. Run 24/7 Autopilot: python daily_runner.py --count 5 --upload-delay 180 --cooldown 600\n")
+    print("\nRunning automatic health check...")
+    run_doctor()
+    print("Ready-to-run commands:")
+    print('  1) Clip any video/MP4:  python main.py "https://www.youtube.com/watch?v=VIDEO_ID" --mode local --num-clips 5')
+    print("  2) 24/7 Autopilot:      python daily_runner.py --count 5 --upload-delay 180 --cooldown 600")
+    print("  3) Check Quota (0 API): python daily_runner.py --status")
+    print("  4) Optional YouTube auto-upload: save YOUR Google OAuth Desktop JSON as config/client_secret.json\n")
     return 0
 
 
