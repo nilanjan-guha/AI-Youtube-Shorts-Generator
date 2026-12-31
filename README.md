@@ -133,7 +133,12 @@ AI-Youtube-Shorts-Generator/
 │   ├── youtube_uploader.py       YouTube Data API v3 uploader with publishAt scheduling
 │   ├── auto_pilot.py             End-to-end search, metadata, manifest & upload pipeline
 │   ├── channel_scanner.py        Zero-API channel winner & viral pattern analyzer
-│   └── *_promoter.py             Optional Dev.to, Telegram & Pinterest promoters
+│   └── promoters/                Optional Dev.to, Telegram, Pinterest & site exporter
+│       ├── devto.py
+│       ├── telegram.py
+│       ├── telegram_client.py
+│       ├── pinterest.py
+│       └── site_exporter.py
 ├── tools/
 │   ├── package_release.py        Security-scanned release & TubeMarket skill packager
 │   ├── channel_dashboard_gui.py  Desktop YPP & video analytics dashboard

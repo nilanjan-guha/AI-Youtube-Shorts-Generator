@@ -6,7 +6,6 @@ Features:
   - Post auto-pinned comments to drive engagement & subscriber conversion
 """
 import os
-import sys
 import hashlib
 from typing import List, Optional
 

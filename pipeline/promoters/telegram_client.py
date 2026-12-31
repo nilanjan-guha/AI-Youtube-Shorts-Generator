@@ -4,10 +4,12 @@ Connects using TELEGRAM_API_ID and TELEGRAM_API_HASH from .env
 and stores the session in config/telegram_session.session.
 """
 import os
+import sys
 import asyncio
 from dotenv import load_dotenv
 from telethon import TelegramClient
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 load_dotenv()
 
 SESSION_PATH = os.path.join("config", "telegram_session")

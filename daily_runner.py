@@ -9,7 +9,6 @@ import random
 import time
 import argparse
 from pipeline import run_pipeline, pick_channel_informed_topic, get_creator_config
-from pipeline.news_scanner import discover_news_informed_query
 from pipeline.quota_manager import (
     YouTubeLimitError,
     classify_youtube_error,

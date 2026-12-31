@@ -18,7 +18,6 @@ Security Guarantees:
 Usage:
     python tools/package_release.py
 """
-import os
 import re
 import sys
 import json
@@ -66,12 +65,12 @@ FULL_RELEASE_FILES = [
     "pipeline/youtube_uploader.py",
     "pipeline/auto_pilot.py",
     "pipeline/channel_scanner.py",
-    "pipeline/news_scanner.py",
-    "pipeline/site_exporter.py",
-    "pipeline/devto_promoter.py",
-    "pipeline/pinterest_promoter.py",
-    "pipeline/telegram_client.py",
-    "pipeline/telegram_promoter.py",
+    "pipeline/promoters/__init__.py",
+    "pipeline/promoters/devto.py",
+    "pipeline/promoters/pinterest.py",
+    "pipeline/promoters/site_exporter.py",
+    "pipeline/promoters/telegram_client.py",
+    "pipeline/promoters/telegram.py",
     "tools/channel_dashboard_gui.py",
     "tools/monetization_tool.py",
     "tools/delete_duplicate_shorts.py",
@@ -108,8 +107,8 @@ SKILL_BUNDLE_FILES = [
     "pipeline/youtube_uploader.py",
     "pipeline/auto_pilot.py",
     "pipeline/channel_scanner.py",
-    "pipeline/news_scanner.py",
-    "pipeline/devto_promoter.py",
+    "pipeline/promoters/__init__.py",
+    "pipeline/promoters/devto.py",
 ]
 
 # Starter topic keywords shipped cleanly in `data/viral_topics.json` (no personal history)

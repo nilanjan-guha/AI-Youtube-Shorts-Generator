@@ -14,7 +14,6 @@ Three stages per highlight:
 """
 import os
 import subprocess
-import math
 from typing import Dict, List, Optional, Tuple
 
 from ..config import LOCAL_OUTPUT_DIR

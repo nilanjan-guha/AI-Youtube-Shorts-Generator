@@ -6,7 +6,6 @@ and removes the exact duplicate re-uploads.
 """
 import os
 import sys
-import json
 import time
 
 # Add project root to sys.path so pipeline imports work

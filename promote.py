@@ -18,10 +18,10 @@ import asyncio
 import argparse
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
 from pipeline.creator_config import get_creator_config
-from pipeline.devto_promoter import run_devto_daily_promotion
-from pipeline.pinterest_promoter import run_pinterest_daily_promotion
-from pipeline.telegram_promoter import run_telegram_round
-from pipeline.site_exporter import export_site_data
+from pipeline.promoters.devto import run_devto_daily_promotion
+from pipeline.promoters.pinterest import run_pinterest_daily_promotion
+from pipeline.promoters.telegram import run_telegram_round
+from pipeline.promoters.site_exporter import export_site_data
 
 
 async def main():

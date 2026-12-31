@@ -8,7 +8,6 @@ Tracks channel readiness towards YouTube Partner Program (YPP) requirements:
 """
 import os
 import sys
-import json
 from datetime import datetime
 
 # Allow imports from project root

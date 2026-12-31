@@ -6,13 +6,15 @@
 5. Auto-delete all downloaded source videos and rendered clips to free up 100% memory/disk.
 """
 import os
+import re
 import sys
 import json
-import shutil
 import glob
 import time
 import random
 import argparse
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Optional
 
@@ -22,7 +24,6 @@ if hasattr(sys.stdout, "reconfigure"):
 if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
-import yt_dlp
 from shorts_generator import generate_shorts
 from .youtube_uploader import (
     get_authenticated_service,
@@ -52,7 +53,7 @@ from .youtube_public import (
     enhanced_search_youtube,
     fetch_channel_rss_videos,
 )
-from .devto_promoter import publish_short_to_devto
+from .promoters.devto import publish_short_to_devto
 
 
 HISTORY_FILE = os.path.join("data", "history.json") if os.path.exists("data") else "history.json"
@@ -136,7 +137,6 @@ def _remove_from_manifest(output_dir: str, clip_path: str):
 
 def _slice_srt_for_clip(full_srt_text: str, clip_idx: int, total_clips: int) -> str:
     """Extract a distinct dialogue chunk from an SRT file for each leftover clip."""
-    import re
     lines = []
     for raw_line in (full_srt_text or "").splitlines():
         s = raw_line.strip()
@@ -234,7 +234,6 @@ _BANNED_GENERIC_TITLES = {
 
 def _normalize_title(title: str) -> str:
     """Normalize a YouTube title so emoji/hashtag variants of the same title match identically."""
-    import re
     t = (title or "").lower()
     t = re.sub(r"https?://\S+", "", t)
     t = re.sub(r"#\w+", "", t)
@@ -245,7 +244,6 @@ def _normalize_title(title: str) -> str:
 
 def _is_generic_or_duplicate_title(title: str, seen_titles: set) -> bool:
     """Return True if title is empty, too short, generic boilerplate, or already uploaded."""
-    import re
     norm = _normalize_title(title)
     if not norm or len(norm) < 12:
         return True
@@ -321,7 +319,6 @@ def _load_uploaded_titles(youtube=None, force_sync: bool = False) -> set:
 
 def _save_uploaded_title(title: str, seen_titles: set):
     """Persist a newly uploaded normalized title so it is never re-uploaded."""
-    import json
     norm = _normalize_title(title)
     if not norm:
         return
@@ -346,8 +343,7 @@ def _detect_clip_language(text: str, transcript_lang: str = "en") -> str:
 def get_used_video_ids() -> set:
     if os.path.exists(HISTORY_FILE):
         try:
-            with open(HISTORY_FILE, "r") as f:
-                import json
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
                 return set(json.load(f))
         except Exception:
             return set()
@@ -357,8 +353,7 @@ def get_used_video_ids() -> set:
 def save_used_video_id(video_id: str):
     used = get_used_video_ids()
     used.add(video_id)
-    with open(HISTORY_FILE, "w") as f:
-        import json
+    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(list(used), f, indent=2)
 
 
@@ -695,10 +690,6 @@ def fetch_trending_search_queries(seed_text: str, max_results: int = 8) -> List[
     
     Returns high-traffic search phrases that real users are actively typing into YouTube right now.
     """
-    import urllib.request
-    import urllib.parse
-    import json as json_lib
-
     clean = " ".join([w for w in seed_text.replace("#", "").split() if len(w) > 2][:4])
     if not clean:
         return []
@@ -708,7 +699,7 @@ def fetch_trending_search_queries(seed_text: str, max_results: int = 8) -> List[
         url = f"https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q={urllib.parse.quote(clean)}"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=4) as resp:
-            data = json_lib.loads(resp.read().decode("utf-8"))
+            data = json.loads(resp.read().decode("utf-8"))
             if len(data) > 1 and isinstance(data[1], list):
                 suggestions = [str(s) for s in data[1][:max_results]]
     except Exception:
@@ -742,7 +733,6 @@ def generate_dynamic_metadata(
     if api_key:
         try:
             from google import genai
-            import json as json_lib
             client = genai.Client(api_key=api_key)
             prompt = (
                 f"You are a top YouTube Shorts SEO growth strategist.\n"
@@ -784,7 +774,7 @@ def generate_dynamic_metadata(
                     continue
             if not resp or not resp.text:
                 raise RuntimeError("All flash-lite models busy")
-            data = json_lib.loads(resp.text)
+            data = json.loads(resp.text)
             
             title = data.get("title", original_title)
             if _is_generic_or_duplicate_title(title, seen_titles):

@@ -16,7 +16,7 @@ import random
 import asyncio
 from typing import Dict, List
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 from telethon import functions
 from telethon.errors import (
@@ -28,7 +28,7 @@ from telethon.errors import (
     ChatSendPlainForbiddenError,
     ChatSendMediaForbiddenError,
 )
-from pipeline.telegram_client import create_telegram_client
+from pipeline.promoters.telegram_client import create_telegram_client
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
 from pipeline.creator_config import get_creator_config
 
@@ -345,7 +345,7 @@ async def run_telegram_round(max_new_joins: int = 3, max_posts: int = 5, shorts:
     await client.connect()
 
     if not await client.is_user_authorized():
-        print("\n[Telegram] Not logged in yet! Run: python pipeline/telegram_client.py\n")
+        print("\n[Telegram] Not logged in yet! Run: python pipeline/promoters/telegram_client.py\n")
         await client.disconnect()
         return {"joined": 0, "posted": 0, "flood_wait": 0}
 
