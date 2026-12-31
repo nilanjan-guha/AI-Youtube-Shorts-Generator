@@ -15,7 +15,7 @@ import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from pipeline.creator_config import get_creator_config
-from pipeline.humanizer import filter_organic_hashtags, sanitize_public_text
+from pipeline.humanizer import detect_short_topic_bucket, filter_organic_hashtags, next_shuffled, sanitize_public_text
 
 load_dotenv()
 
@@ -129,16 +129,18 @@ def run_pinterest_daily_promotion(best_shorts: List[Dict], max_pins: int = 2) ->
             raw_tags.append(cfg.effective_hashtag)
         tags_str = " ".join(filter_organic_hashtags(raw_tags, min_count=3, max_count=5))
 
+        bucket = detect_short_topic_bucket(clean_title)
         openers = [
             f"{clean_title} — quick 60-second visual breakdown.",
             f"Watch the full clip on {clean_title}.",
-            f"Short explainer: {clean_title}",
+            f"Short {bucket if bucket != 'general' else 'tech'} explainer: {clean_title}",
             f"{clean_title}",
+            f"Quick highlight on {clean_title}.",
         ]
-        cta_parts = [random.choice(openers)]
-        if cfg.effective_channel_url and random.random() < 0.70:
+        cta_parts = [str(next_shuffled(f"pin_opener_{bucket}", openers))]
+        if cfg.effective_channel_url and next_shuffled("pin_ch_flag", [True, True, False]):
             cta_parts.append(f"More from {cfg.brand_name}: {cfg.effective_channel_url}")
-        if cfg.website_url and random.random() < 0.55:
+        if cfg.website_url and next_shuffled("pin_web_flag", [True, False]):
             cta_parts.append(cfg.website_url)
         if tags_str:
             cta_parts.append(tags_str)

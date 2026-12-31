@@ -6,7 +6,6 @@ Features:
   - Post auto-pinned comments to drive engagement & subscriber conversion
 """
 import os
-import hashlib
 from typing import List, Optional
 
 from googleapiclient.discovery import build
@@ -171,36 +170,45 @@ def generate_engagement_comment(
     is_short: bool = True,
     debate_question: Optional[str] = None,
 ) -> str:
-    """Generate a unique, topic-specific comment to avoid copy-paste spam patterns."""
-    clean_title = (
+    """Generate a topic-matched, non-repeating shuffled comment for this specific video."""
+    from .humanizer import detect_short_topic_bucket, next_shuffled, sanitize_public_text
+
+    clean_title = sanitize_public_text(
         (title or "")
         .replace("#Shorts", "")
         .replace("#shorts", "")
         .replace("#Viral", "")
         .strip()
     )
-    question = (debate_question or "").strip()
-    idx = int(hashlib.sha256((clean_title or "default").encode("utf-8")).hexdigest(), 16)
+    question = sanitize_public_text(debate_question or "")
+    bucket = detect_short_topic_bucket(f"{clean_title} {question}")
 
     if is_short:
         if question:
             templates = [
-                f"{question}\n\nCurious to hear your take on this!",
-                f"Quick question on \"{clean_title[:65]}\": {question}",
-                f"{question} Drop your thoughts below!",
-                f"What's your honest take? {question}",
+                f"{question}\n\nCurious to hear your take.",
+                f"Quick question on \"{clean_title[:60]}\": {question}",
+                f"{question} Drop your view below.",
+                f"Honest take — {question}",
+                f"{question}",
             ]
-            return templates[idx % len(templates)]
+            return sanitize_public_text(str(next_shuffled("yt_comment_q", templates)))
 
-        templates = [
-            f"What surprised you most about {clean_title[:65]}? Let me know below!",
-            f"Do you think this is overhyped or actually game-changing? ({clean_title[:60]})",
-            f"Would you want a deeper breakdown on {clean_title[:65]}? Tell me in the replies.",
-            f"Agree or disagree with what happened in this clip? Share your view below!",
-        ]
-        return templates[idx % len(templates)]
+        topic_prompts = {
+            "robotics": [f"How close do you think real-world adoption is for {clean_title[:55]}?", f"Impressive hardware — would you trust this in daily use?"],
+            "space": [f"Wild engineering in {clean_title[:55]} — what stood out most to you?", f"Which space milestone are you watching next?"],
+            "defense": [f"How much does this shift modern defense strategy? ({clean_title[:50]})", f"Curious what everyone makes of this capability."],
+            "gaming": [f"Would you want physics like this in the next big release?", f"Pretty crazy for real-time rendering — thoughts?"],
+            "ai": [f"Practical leap forward or still early hype? ({clean_title[:50]})", f"Where do you see this fitting into real workflows?"],
+        }
+        pool = topic_prompts.get(bucket, [
+            f"What stood out most to you in {clean_title[:58]}?",
+            f"Overhyped or genuinely useful? Let me know your view.",
+            f"Want a deeper breakdown on {clean_title[:58]}?",
+            f"Agree or disagree with the main takeaway here?",
+        ])
+        return sanitize_public_text(str(next_shuffled(f"yt_comment_{bucket}", pool)))
 
-    return (
-        f"What was your biggest takeaway from \"{clean_title[:70]}\"? "
-        f"Drop your thoughts in the comments!"
+    return sanitize_public_text(
+        f"What was your biggest takeaway from \"{clean_title[:70]}\"? Share your thoughts below."
     )

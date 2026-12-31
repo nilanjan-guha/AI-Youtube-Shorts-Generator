@@ -15,7 +15,7 @@ import requests
 from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from pipeline.creator_config import get_creator_config
-from pipeline.humanizer import sanitize_public_text
+from pipeline.humanizer import detect_short_topic_bucket, next_shuffled, sanitize_public_text
 
 load_dotenv()
 
@@ -120,11 +120,12 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
-            angle = random.choice([
+            angle = str(next_shuffled("devto_angles", [
                 "Write a concise, conversational developer note (100-150 words) explaining what stood out and 2-3 practical takeaways.",
                 "Write a short, candid reflection (90-140 words) breaking down why this engineering idea is interesting and where its limits are.",
                 "Write a brief, plain-English technical breakdown (100-150 words) with one thoughtful open-ended question at the end.",
-            ])
+                "Write a crisp 'why engineers should care' note (100-140 words) highlighting the core trade-off or mechanism shown.",
+            ]))
             prompt = (
                 f"{angle}\n"
                 f"Write like a real engineer posting on Dev.to — plain language, specific, zero clickbait, "
@@ -146,16 +147,18 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
 
     if not ai_section:
         snippet = sanitize_public_text(description.split("\n\n")[0].strip()[:320] or clean_title)
+        bucket = detect_short_topic_bucket(f"{clean_title} {snippet}")
         fallbacks = [
-            f"{snippet}\n\nWorth watching if you follow how this space is evolving. Curious how others here see it playing out.",
-            f"Put together a quick 60-second breakdown on **{clean_title}**.\n\n{snippet}\n\nWhat's your take — practical milestone or mostly hype?",
+            f"{snippet}\n\nWorth watching if you follow how {bucket if bucket != 'general' else 'this space'} is evolving. Curious how others here see it playing out.",
+            f"Put together a quick 60-second breakdown on **{clean_title}**.\n\n{snippet}\n\nPractical milestone or mostly early hype?",
             f"Quick summary of **{clean_title}**:\n\n{snippet}\n\nWould love to hear thoughts from anyone working directly in this area.",
+            f"Sharing a short note on **{clean_title}** — {snippet}",
         ]
-        ai_section = random.choice(fallbacks)
+        ai_section = str(next_shuffled("devto_fallbacks", fallbacks))
 
     cfg = get_creator_config()
     footer_parts: List[str] = []
-    style = random.randint(0, 2)
+    style = int(next_shuffled("devto_footers", [0, 1, 2, 3]))
     if style == 0:
         footer_parts.append(f"Watch directly on YouTube: [{short_url}]({short_url})")
         if cfg.effective_channel_url:
@@ -164,11 +167,13 @@ def _generate_viral_devto_body(clean_title: str, video_id: str, description: str
         footer_parts.append(f"Direct link: [{short_url}]({short_url})")
         if cfg.website_url:
             footer_parts.append(f"Full archive: [{cfg.website_url}]({cfg.website_url})")
-    else:
+    elif style == 2:
         if cfg.effective_channel_url:
             footer_parts.append(f"Originally shared on [{cfg.brand_name}]({cfg.effective_channel_url}) — direct clip: [{short_url}]({short_url}).")
         else:
             footer_parts.append(f"Direct clip: [{short_url}]({short_url})")
+    else:
+        footer_parts.append(f"Full 60s video: [{short_url}]({short_url})")
 
     footer = "\n\n".join(footer_parts)
     return sanitize_public_text(

@@ -36,6 +36,7 @@ from .humanizer import (
     compose_natural_description,
     filter_organic_hashtags,
     format_natural_short_title,
+    get_next_title_angle,
     human_jitter_seconds,
     human_publish_at,
     sanitize_public_text,
@@ -738,12 +739,7 @@ def generate_dynamic_metadata(
         try:
             from google import genai
             client = genai.Client(api_key=api_key)
-            style_hint = random.choice([
-                "Write a punchy, direct statement naming the exact fact, number, or tech in the clip.",
-                "Write a concise, natural curiosity question a real person would type into search.",
-                "Write a sharp contrast or 'how it actually works' title in plain conversational language.",
-                "Write a tight headline highlighting the surprising engineering detail or outcome.",
-            ])
+            style_hint = get_next_title_angle()
             prompt = (
                 f"You write natural, human-sounding titles and descriptions for YouTube Shorts.\n"
                 f"Tone: authentic creator voice — concise, specific, conversational. Avoid AI clichés "
@@ -821,14 +817,16 @@ def generate_dynamic_metadata(
                 + ["Shorts"]
             ))[:15]
 
+            topic_hint = f"{original_title} {content_text[:200]}"
             final_title = format_natural_short_title(title, is_short=is_short)
-            cta_block = get_creator_config().build_cta_lines()
+            cta_block = get_creator_config().build_cta_lines(topic_hint=topic_hint)
             full_desc = compose_natural_description(
                 summary=desc_text,
                 debate_question=debate_q,
                 cta_block=cta_block,
                 hashtags=clean_hashtags,
                 topics=live_trending_searches[:3],
+                topic_hint=topic_hint,
             )
             return {
                 "title": final_title[:95],
@@ -864,14 +862,16 @@ def generate_dynamic_metadata(
         [w.capitalize() for w in unique_words[:8]] + live_trending_searches[:5] + ["Shorts"]
     ))[:15]
 
+    topic_hint = f"{original_title} {content_text[:200]}"
     final_title = format_natural_short_title(original_title, is_short=is_short)
-    cta_block = get_creator_config().build_cta_lines()
+    cta_block = get_creator_config().build_cta_lines(topic_hint=topic_hint)
     full_desc = compose_natural_description(
         summary=original_title,
         debate_question="",
         cta_block=cta_block,
         hashtags=clean_hashtags,
         topics=live_trending_searches[:3],
+        topic_hint=topic_hint,
     )
 
     return {

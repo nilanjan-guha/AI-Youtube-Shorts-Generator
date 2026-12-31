@@ -31,7 +31,7 @@ from telethon.errors import (
 from pipeline.promoters.telegram_client import create_telegram_client
 from pipeline.channel_scanner import get_channel_shorts_for_promotion
 from pipeline.creator_config import get_creator_config
-from pipeline.humanizer import filter_organic_hashtags, sanitize_public_text
+from pipeline.humanizer import detect_short_topic_bucket, filter_organic_hashtags, next_shuffled, sanitize_public_text
 
 GROUPS_DB_FILE = os.path.join("data", "telegram_groups.json")
 COOLDOWN_SECONDS = 86400  # 24 hours (1 day) per group
@@ -94,12 +94,11 @@ def _build_hashtags(title: str) -> str:
 
 
 def _build_promo_message(shorts: List[Dict]) -> str:
-    """Build a natural, conversational community message without loud emoji/hashtag spam."""
+    """Build a topic-matched, non-repeating shuffled community message."""
     cfg = get_creator_config()
-    template = random.choice(HOOK_MESSAGES)
     if shorts:
         pool = shorts[:25]
-        pick = random.choice(pool)
+        pick = next_shuffled("tg_short_pick", pool)
         hook_title = sanitize_public_text(
             pick["title"]
             .replace("#Shorts", "")
@@ -112,12 +111,30 @@ def _build_promo_message(shorts: List[Dict]) -> str:
         hook_title = f"Quick 60-second clips on {cfg.niche}"
         short_url = cfg.effective_channel_url or "https://www.youtube.com"
 
+    bucket = detect_short_topic_bucket(hook_title)
+    topic_templates = {
+        "robotics": [
+            "Cool robotics clip: {hook_title}\n\n{short_url}\n{extra_line}{tags_line}",
+            "Quick 60s look at this robotics build — {hook_title}\n{short_url}\n{tags_line}",
+        ],
+        "space": [
+            "Neat space/physics breakdown: {hook_title}\n\n{short_url}\n{extra_line}{tags_line}",
+            "60-second space clip worth watching: {hook_title}\n{short_url}\n{tags_line}",
+        ],
+        "ai": [
+            "Quick AI breakdown I just uploaded: {hook_title}\n\n{short_url}\n{extra_line}{tags_line}",
+            "Interesting AI engineering point here — {hook_title}\n{short_url}\n{tags_line}",
+        ],
+    }
+    all_templates = HOOK_MESSAGES + topic_templates.get(bucket, [])
+    template = str(next_shuffled(f"tg_tpl_{bucket}", all_templates))
+
     hashtags = _build_hashtags(hook_title)
-    tags_line = f"\n{hashtags}" if (hashtags and random.random() < 0.65) else ""
+    tags_line = f"\n{hashtags}" if (hashtags and next_shuffled("tg_tags_flag", [True, True, False])) else ""
     extra_line = ""
-    if cfg.effective_channel_url and random.random() < 0.45:
+    if cfg.effective_channel_url and next_shuffled("tg_ch_flag", [True, False, False]):
         extra_line = f"More on {cfg.brand_name}: {cfg.effective_channel_url}\n"
-    elif cfg.website_url and random.random() < 0.35:
+    elif cfg.website_url and next_shuffled("tg_web_flag", [True, False, False]):
         extra_line = f"Archive: {cfg.website_url}\n"
 
     return sanitize_public_text(

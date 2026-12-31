@@ -210,21 +210,35 @@ def _pil_strip_to_arrays(pil_img, np_module):
     return bgr, alpha
 
 
-def _draw_progress_bar(frame, frame_time: float, total_duration: float, out_w: int, cv2_module):
-    """Draw a sleek 6px top retention progress bar (neon gold/cyan)."""
+# Curated creator overlay palettes: (banner_outline_rgba, bar_fill_bgr, bar_tip_bgr)
+_OVERLAY_PALETTES = [
+    ((255, 220, 0, 240), (0, 225, 255), (255, 235, 0)),     # Gold + cyan tip
+    ((0, 220, 255, 240), (255, 215, 0), (140, 255, 255)),   # Electric cyan + ice tip
+    ((80, 245, 160, 240), (150, 240, 80), (220, 255, 180)), # Mint green + bright tip
+    ((255, 130, 65, 240), (65, 135, 255), (120, 215, 255)), # Coral orange + warm tip
+]
+
+
+def _draw_progress_bar(
+    frame,
+    frame_time: float,
+    total_duration: float,
+    out_w: int,
+    cv2_module,
+    bar_fill_bgr=(0, 225, 255),
+    bar_tip_bgr=(255, 235, 0),
+):
+    """Draw a sleek 6px top retention progress bar."""
     if total_duration <= 0:
         return
     pct = max(0.0, min(1.0, frame_time / total_duration))
     bar_h = 6
     fill_w = max(0, int(out_w * pct))
-    # Subtle track
     cv2_module.rectangle(frame, (0, 0), (out_w, bar_h), (35, 35, 45), -1)
     if fill_w > 0:
-        # BGR gold-amber highlight
-        cv2_module.rectangle(frame, (0, 0), (fill_w, bar_h), (0, 225, 255), -1)
-        # Bright cyan leading edge tip
+        cv2_module.rectangle(frame, (0, 0), (fill_w, bar_h), bar_fill_bgr, -1)
         tip_x0 = max(0, fill_w - 18)
-        cv2_module.rectangle(frame, (tip_x0, 0), (fill_w, bar_h), (255, 235, 0), -1)
+        cv2_module.rectangle(frame, (tip_x0, 0), (fill_w, bar_h), bar_tip_bgr, -1)
 
 
 def _wrap_banner_lines(text: str, draw, font, max_width: int, max_lines: int = 2) -> List[str]:
@@ -262,7 +276,7 @@ def _wrap_banner_lines(text: str, draw, font, max_width: int, max_lines: int = 2
     return lines[:max_lines]
 
 
-def _render_hook_banner_strip(hook_title: str, out_w: int):
+def _render_hook_banner_strip(hook_title: str, out_w: int, outline_rgba=(255, 220, 0, 240)):
     """Pre-render the opening hook banner as a tight RGBA strip -> (bgr, alpha, y0) or None."""
     clean_title = (hook_title or "").replace("#Shorts", "").replace("#shorts", "").strip()
     if not clean_title:
@@ -314,7 +328,7 @@ def _render_hook_banner_strip(hook_title: str, out_w: int):
         [pill_x0, 4, pill_x1, 4 + pill_h],
         radius=26,
         fill=(12, 14, 24, 205),
-        outline=(255, 220, 0, 240),
+        outline=outline_rgba,
         width=4,
     )
 
@@ -335,11 +349,12 @@ def _render_hook_banner_strip(hook_title: str, out_w: int):
     return (bgr, alpha, 185)
 
 
-def _draw_hook_banner(frame, frame_time: float, banner_cache, out_w: int, out_h: int):
-    """Composite the pre-rendered hook banner with smooth fade-out from 2.2s to 2.8s."""
-    if not banner_cache or frame_time > 2.8:
+def _draw_hook_banner(frame, frame_time: float, banner_cache, out_w: int, out_h: int, banner_duration: float = 2.8):
+    """Composite the pre-rendered hook banner with smooth fade-out over its last 0.6s."""
+    if not banner_cache or frame_time > banner_duration:
         return
-    opacity = 1.0 if frame_time <= 2.2 else max(0.0, 1.0 - (frame_time - 2.2) / 0.6)
+    fade_start = max(1.0, banner_duration - 0.6)
+    opacity = 1.0 if frame_time <= fade_start else max(0.0, 1.0 - (frame_time - fade_start) / 0.6)
     if opacity <= 0.02:
         return
     bgr, alpha, y0 = banner_cache
@@ -566,8 +581,9 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
     smoothing = 0.10
     frame_idx = 0
 
-    # Pre-render hook banner once & cache caption strips per (group_idx, active_word_idx)
-    banner_cache = _render_hook_banner_strip(hook_title, out_w) if (enable_banner and hook_title) else None
+    # Pick a fresh overlay accent palette per clip & vary banner hold slightly
+    banner_outline_rgba, bar_fill_bgr, bar_tip_bgr = random.choice(_OVERLAY_PALETTES)
+    banner_cache = _render_hook_banner_strip(hook_title, out_w, outline_rgba=banner_outline_rgba) if (enable_banner and hook_title) else None
     banner_duration = round(random.uniform(2.35, 3.10), 2)
     subtitle_cache: Dict = {}
 
@@ -649,10 +665,10 @@ def _reframe_vertical(in_path: str, out_path: str, aspect_ratio: str,
 
         # Viral overlays: opening hook banner + animated word captions + retention progress bar
         if banner_cache and frame_time <= banner_duration:
-            _draw_hook_banner(final_frame, frame_time, banner_cache, out_w, out_h)
+            _draw_hook_banner(final_frame, frame_time, banner_cache, out_w, out_h, banner_duration=banner_duration)
         if has_subtitles:
             _draw_animated_subtitles(final_frame, frame_time, subtitle_groups, out_w, out_h, cv2, strip_cache=subtitle_cache)
-        _draw_progress_bar(final_frame, frame_time, total_duration, out_w, cv2)
+        _draw_progress_bar(final_frame, frame_time, total_duration, out_w, cv2, bar_fill_bgr=bar_fill_bgr, bar_tip_bgr=bar_tip_bgr)
 
         writer.write(final_frame)
         frame_idx += 1
