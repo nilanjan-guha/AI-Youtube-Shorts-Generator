@@ -12,6 +12,8 @@ config/
 *.session*
 client_secret.json
 token.json
+cookies.txt
+*.cookies*
 data/search_cache.json
 data/upload_quota_state.json
 dist/

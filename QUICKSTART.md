@@ -101,6 +101,23 @@ python daily_runner.py --count 5 --upload-delay 180 --cooldown 600 --schedule-ho
 
 ---
 
+## External Domains Called (Full Transparency)
+
+This package runs **100% locally** and never sends data to the author or any hidden server. Network requests go strictly to the official services you enable:
+
+| Domain / Service | Purpose | When Called |
+|---|---|---|
+| `youtube.com` / `www.youtube.com` / `i.ytimg.com` | Public YouTube RSS sync, video search/download (`yt-dlp`), Shorts URLs | Always (for YouTube URLs / autopilot) |
+| `suggestqueries.google.com` | Live YouTube search autocomplete for SEO keywords | During metadata/topic generation |
+| `generativelanguage.googleapis.com` / `api.openai.com` | LLM highlight ranking & metadata (via official `google-genai` / `openai` SDK) | `--mode local` with your own key |
+| `www.googleapis.com` | YouTube Data API v3 upload (`videos.insert` only in default mode) | Only if you add your own `config/client_secret.json` |
+| `api.muapi.ai` | Cloud download, Whisper & auto-crop | Only if you pass `--mode api` with your own `MUAPI_API_KEY` |
+| `dev.to` / `api.pinterest.com` / Telegram MTProto | Optional cross-promotion | Only if you add your own API keys for those platforms |
+
+*(XML namespace URIs `www.w3.org/2005/Atom` and `search.yahoo.com/mrss/` in `youtube_public.py` are standard Atom/Media-RSS parsing constants, not HTTP requests.)*
+
+---
+
 ## Troubleshooting
 
 | Issue | Fix |

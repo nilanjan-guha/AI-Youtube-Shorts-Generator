@@ -151,6 +151,14 @@ def download_youtube_local(video_url: str, fmt: str = "720", out_dir: Optional[s
         "remote_components": ["ejs:github"],
     }
 
+    # Optional user-supplied YouTube cookies file (e.g. config/cookies.txt — private & gitignored)
+    cookies_file = os.getenv("YTDLP_COOKIES_FILE", "").strip()
+    if not cookies_file and os.path.exists(os.path.join("config", "cookies.txt")):
+        cookies_file = os.path.join("config", "cookies.txt")
+    if cookies_file and os.path.isfile(cookies_file):
+        ydl_opts["cookiefile"] = cookies_file
+        print(f"[download/local] using authenticated cookies file: {cookies_file}", flush=True)
+
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(video_url, download=True)

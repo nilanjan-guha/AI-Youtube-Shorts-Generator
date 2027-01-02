@@ -151,6 +151,7 @@ FORBIDDEN_FILENAMES = (
     ".env",
     "client_secret.json",
     "token.json",
+    "cookies.txt",
     ".session",
     "upload_quota_state.json",
     "search_cache.json",
